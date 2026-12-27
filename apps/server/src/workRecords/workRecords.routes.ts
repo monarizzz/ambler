@@ -12,6 +12,7 @@ import {
 } from "./workRecords.schemas";
 
 export const listWorkRecordsRoute = createRoute({
+  operationId: "listWorkRecords",
   method: "get",
   path: "/",
   summary: "範囲と重なる作業記録を、開始日時の新しい順に取得する",
@@ -33,6 +34,7 @@ export const listWorkRecordsRoute = createRoute({
 });
 
 export const createWorkRecordRoute = createRoute({
+  operationId: "createWorkRecord",
   method: "post",
   path: "/",
   summary: "作業記録を追加する",
@@ -66,6 +68,7 @@ export const createWorkRecordRoute = createRoute({
 });
 
 export const updateWorkRecordRoute = createRoute({
+  operationId: "updateWorkRecord",
   method: "patch",
   path: "/{id}",
   summary: "作業記録を更新する。省略した項目は変更しない",
@@ -96,6 +99,7 @@ export const updateWorkRecordRoute = createRoute({
 });
 
 export const deleteWorkRecordRoute = createRoute({
+  operationId: "deleteWorkRecord",
   method: "delete",
   path: "/{id}",
   summary: "作業記録を削除する",

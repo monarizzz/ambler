@@ -1,23 +1,25 @@
-import type { Hook } from "@hono/zod-openapi";
+import { type Hook, z } from "@hono/zod-openapi";
 import type { Context, ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type {
   ClientErrorStatusCode,
   ServerErrorStatusCode,
 } from "hono/utils/http-status";
-import { z } from "zod";
 
 import type { AppEnv } from "./factory";
 
-export type ErrorCode =
-  | "VALIDATION_ERROR"
-  | "INVALID_TIME_RANGE"
-  | "LABEL_NOT_FOUND"
-  | "LABEL_NAME_CONFLICT"
-  | "WORK_RECORD_NOT_FOUND"
-  | "ACTIVE_WORK_NOT_FOUND"
-  | "ACTIVE_WORK_ALREADY_FINISHED"
-  | "UNAUTHORIZED";
+const errorCodeSchema = z.enum([
+  "VALIDATION_ERROR",
+  "INVALID_TIME_RANGE",
+  "LABEL_NOT_FOUND",
+  "LABEL_NAME_CONFLICT",
+  "WORK_RECORD_NOT_FOUND",
+  "ACTIVE_WORK_NOT_FOUND",
+  "ACTIVE_WORK_ALREADY_FINISHED",
+  "UNAUTHORIZED",
+]);
+
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 /** fields は項目名をキーにして、フォームの各項目にそのまま表示できるようにする */
 export type ErrorFields = Record<string, string[]>;
@@ -37,23 +39,35 @@ export const errorResponse = <
   fields: ErrorFields = {},
 ) => c.json({ error: { code, message, fields } }, status);
 
-/** ルートの定義の responses に置く、エラーのレスポンス。codes にそのステータスで返す code をすべて並べる */
+const errorObjectSchema = <C extends z.ZodType<ErrorCode>>(code: C) =>
+  z.object({
+    error: z.object({
+      code,
+      message: z.string(),
+      fields: z.record(z.string(), z.array(z.string())),
+    }),
+  });
+
+/** OpenAPI では、どの API のエラーも同じ型として扱えるよう 1 つにまとめる */
+const errorResponseSchema =
+  errorObjectSchema(errorCodeSchema).openapi("ErrorResponse");
+
+/**
+ * ルートの定義の responses に置く、エラーのレスポンス。codes にそのステータスで返す code をすべて並べる。
+ * TypeScript の型は codes だけに絞り、OpenAPI では共通の型を使うので、codes は説明に書き足す
+ */
 export const errorContent = <
   const C extends readonly [ErrorCode, ...ErrorCode[]],
 >(
   description: string,
   codes: C,
 ) => ({
-  description,
+  description: `${description}（code: ${codes.map((code) => `\`${code}\``).join("・")}）`,
   content: {
     "application/json": {
-      schema: z.object({
-        error: z.object({
-          code: z.enum(codes),
-          message: z.string(),
-          fields: z.record(z.string(), z.array(z.string())),
-        }),
-      }),
+      schema: errorResponseSchema as unknown as ReturnType<
+        typeof errorObjectSchema<z.ZodType<C[number]>>
+      >,
     },
   },
 });

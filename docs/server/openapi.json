@@ -6,12 +6,240 @@
     "description": "## 日時\n\n- リクエストの日時は ISO 8601 形式で指定する\n- タイムゾーンが無い日時（例: `2026-10-26T10:00:00`）は日本時間（`+09:00`）として扱う\n- レスポンスの日時は UTC の ISO 8601 形式（例: `2026-10-26T01:00:00.000Z`）で返す\n\n## ID\n\n- リクエストの UUID は、大文字で送っても小文字に直して扱う\n- レスポンスの UUID は、小文字で返す\n\n## 再送\n\nボディで `id` を受け取る作成系 API は、同じリクエストが 2 回届いても 1 件しか作らない。\n\n- `id`（UUID）はクライアントが作り、再送でも同じ `id` を送る\n- 同じ `id` がすでにあれば、作らずにその記録を 200 で返す。内容が違っていても上書きしない\n- 記録を削除したあとに再送が届くと、作り直す\n\n## JSON で返らないエラー\n\n次の 2 つは Hono（`@hono/zod-openapi`・`zValidator`）の標準の挙動に任せていて、`error` の形ではなくテキストで返す。\n\n- ボディがあり、`Content-Type` が JSON でない・無い: `Unsupported Media Type` を 415 で返す\n- JSON として読めない: `Malformed JSON in request body` を 400 で返す"
   },
   "components": {
-    "schemas": {},
+    "schemas": {
+      "WorkRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "started_at",
+          "ended_at",
+          "created_at",
+          "updated_at",
+          "label"
+        ]
+      },
+      "Label": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "INVALID_TIME_RANGE",
+                  "LABEL_NOT_FOUND",
+                  "LABEL_NAME_CONFLICT",
+                  "WORK_RECORD_NOT_FOUND",
+                  "ACTIVE_WORK_NOT_FOUND",
+                  "ACTIVE_WORK_ALREADY_FINISHED",
+                  "UNAUTHORIZED"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "fields"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SavedWorkRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "is_label_not_found": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "started_at",
+          "ended_at",
+          "created_at",
+          "updated_at",
+          "label",
+          "is_label_not_found"
+        ]
+      },
+      "CreatedLabel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "ActiveWork": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "label"
+        ]
+      },
+      "StartedActiveWork": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "is_label_not_found": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "label",
+          "is_label_not_found"
+        ]
+      }
+    },
     "parameters": {}
   },
   "paths": {
     "/api/work-records": {
       "get": {
+        "operationId": "listWorkRecords",
         "summary": "範囲と重なる作業記録を、開始日時の新しい順に取得する",
         "description": "`from`・`to` はエポックミリ秒。`started_at` が `to` より前で、`ended_at` が `from` より後の作業記録を返す。エラーは 400 → 422 の順に判定し、先に当たったものを返す",
         "parameters": [
@@ -42,195 +270,38 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "title": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "started_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "ended_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "updated_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "label": {
-                        "type": [
-                          "object",
-                          "null"
-                        ],
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "color": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "name",
-                          "color"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "title",
-                      "started_at",
-                      "ended_at",
-                      "created_at",
-                      "updated_at",
-                      "label"
-                    ]
+                    "$ref": "#/components/schemas/WorkRecord"
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "`from`・`to` が無い・2 回以上指定した・0 以上の整数でない・大きすぎる",
+            "description": "`from`・`to` が無い・2 回以上指定した・0 以上の整数でない・大きすぎる（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "422": {
-            "description": "`from` が `to` 以降",
+            "description": "`from` が `to` 以降（code: `INVALID_TIME_RANGE`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "INVALID_TIME_RANGE"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -238,6 +309,7 @@
         }
       },
       "post": {
+        "operationId": "createWorkRecord",
         "summary": "作業記録を追加する",
         "description": "200 で返った作業記録が送った内容と違えば、`PATCH /api/work-records/{id}` で直す。`label_id` のラベルが無ければラベルなしで追加し、`is_label_not_found` を `true` にする。エラーは 400 → 422 の順に判定し、先に当たったものを返す",
         "requestBody": {
@@ -286,69 +358,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "ended_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "started_at",
-                    "ended_at",
-                    "created_at",
-                    "updated_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/SavedWorkRecord"
                 }
               }
             }
@@ -358,198 +368,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "ended_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "started_at",
-                    "ended_at",
-                    "created_at",
-                    "updated_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/SavedWorkRecord"
                 }
               }
             }
           },
           "400": {
-            "description": "`id`・`started_at`・`ended_at` が無い・`id` が UUID の形式でない・日時の形式が不正・型が違う・余分なキーがある",
+            "description": "`id`・`started_at`・`ended_at` が無い・`id` が UUID の形式でない・日時の形式が不正・型が違う・余分なキーがある（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "422": {
-            "description": "`started_at` が `ended_at` 以降",
+            "description": "`started_at` が `ended_at` 以降（code: `INVALID_TIME_RANGE`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "INVALID_TIME_RANGE"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -559,6 +408,7 @@
     },
     "/api/work-records/{id}": {
       "patch": {
+        "operationId": "updateWorkRecord",
         "summary": "作業記録を更新する。省略した項目は変更しない",
         "description": "`label_id` のラベルが無ければラベルだけ今のまま残してほかの項目を更新し、`is_label_not_found` を `true` にする。エラーは 400 → 404 → 422 の順に判定し、先に当たったものを返す",
         "parameters": [
@@ -608,241 +458,47 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "ended_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "started_at",
-                    "ended_at",
-                    "created_at",
-                    "updated_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/SavedWorkRecord"
                 }
               }
             }
           },
           "400": {
-            "description": "日時の形式が不正・型が違う・余分なキーがある",
+            "description": "日時の形式が不正・型が違う・余分なキーがある（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "`id` の作業記録が無い",
+            "description": "`id` の作業記録が無い（code: `WORK_RECORD_NOT_FOUND`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "WORK_RECORD_NOT_FOUND"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "422": {
-            "description": "省略した項目を今の値で補ったとき、`started_at` が `ended_at` 以降",
+            "description": "省略した項目を今の値で補ったとき、`started_at` が `ended_at` 以降（code: `INVALID_TIME_RANGE`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "INVALID_TIME_RANGE"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -850,6 +506,7 @@
         }
       },
       "delete": {
+        "operationId": "deleteWorkRecord",
         "summary": "作業記録を削除する",
         "parameters": [
           {
@@ -866,87 +523,21 @@
             "description": "削除した"
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "`id` の作業記録が無い",
+            "description": "`id` の作業記録が無い（code: `WORK_RECORD_NOT_FOUND`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "WORK_RECORD_NOT_FOUND"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -956,6 +547,7 @@
     },
     "/api/labels": {
       "get": {
+        "operationId": "listLabels",
         "summary": "ラベルを作成順にすべて取得する",
         "responses": {
           "200": {
@@ -965,67 +557,18 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "color": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "name",
-                      "color"
-                    ]
+                    "$ref": "#/components/schemas/Label"
                   }
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1033,6 +576,7 @@
         }
       },
       "post": {
+        "operationId": "createLabel",
         "summary": "ラベルを追加する",
         "description": "同じ `id` かを先に見て、次に `name` の重複を見る。エラーは 400 → 409 の順に判定し、先に当たったものを返す",
         "requestBody": {
@@ -1070,33 +614,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "color": {
-                      "type": "string"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "color",
-                    "created_at",
-                    "updated_at"
-                  ]
+                  "$ref": "#/components/schemas/CreatedLabel"
                 }
               }
             }
@@ -1106,162 +624,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "color": {
-                      "type": "string"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "color",
-                    "created_at",
-                    "updated_at"
-                  ]
+                  "$ref": "#/components/schemas/CreatedLabel"
                 }
               }
             }
           },
           "400": {
-            "description": "`id`・`name` が無い・`id` が UUID の形式でない・`name` が空白だけ・`color` が `#rrggbb` 形式でない・型が違う・余分なキーがある",
+            "description": "`id`・`name` が無い・`id` が UUID の形式でない・`name` が空白だけ・`color` が `#rrggbb` 形式でない・型が違う・余分なキーがある（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "`id` は違うが、同じ `name` のラベルがすでにある",
+            "description": "`id` は違うが、同じ `name` のラベルがすでにある（code: `LABEL_NAME_CONFLICT`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "LABEL_NAME_CONFLICT"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1271,6 +664,7 @@
     },
     "/api/labels/{id}": {
       "delete": {
+        "operationId": "deleteLabel",
         "summary": "ラベルを削除する",
         "description": "付いていた作業記録と計測中の記録からは外れる。エラーは 400 → 404 の順に判定し、先に当たったものを返す",
         "parameters": [
@@ -1289,130 +683,31 @@
             "description": "削除した"
           },
           "400": {
-            "description": "`id` が UUID の形式でない",
+            "description": "`id` が UUID の形式でない（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "`id` のラベルが無い",
+            "description": "`id` のラベルが無い（code: `LABEL_NOT_FOUND`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "LABEL_NOT_FOUND"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1422,6 +717,7 @@
     },
     "/api/active-work": {
       "get": {
+        "operationId": "listActiveWorks",
         "summary": "計測中の記録を、開始が新しい順にすべて取得する",
         "responses": {
           "200": {
@@ -1431,87 +727,18 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "started_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "label": {
-                        "type": [
-                          "object",
-                          "null"
-                        ],
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "color": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "name",
-                          "color"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "started_at",
-                      "label"
-                    ]
+                    "$ref": "#/components/schemas/ActiveWork"
                   }
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1519,6 +746,7 @@
         }
       },
       "post": {
+        "operationId": "startActiveWork",
         "summary": "計測を開始する",
         "description": "`started_at` は開始を押した時刻。`id` の違う計測中の記録があっても、新しく作る。`label_id` のラベルが無ければラベルなしで作り、`is_label_not_found` を `true` にする。エラーは 400 → 409 の順に判定し、先に当たったものを返す",
         "requestBody": {
@@ -1557,47 +785,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "started_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/StartedActiveWork"
                 }
               }
             }
@@ -1607,176 +795,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "started_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/StartedActiveWork"
                 }
               }
             }
           },
           "400": {
-            "description": "`id`・`started_at` が無い・`id` が UUID の形式でない・日時の形式が不正・型が違う・余分なキーがある",
+            "description": "`id`・`started_at` が無い・`id` が UUID の形式でない・日時の形式が不正・型が違う・余分なキーがある（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "同じ `id` の作業記録がある（その計測は終了している）",
+            "description": "同じ `id` の作業記録がある（その計測は終了している）（code: `ACTIVE_WORK_ALREADY_FINISHED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "ACTIVE_WORK_ALREADY_FINISHED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1786,6 +835,7 @@
     },
     "/api/active-work/{id}": {
       "delete": {
+        "operationId": "deleteActiveWork",
         "summary": "計測中の記録を破棄する",
         "parameters": [
           {
@@ -1802,87 +852,21 @@
             "description": "破棄した"
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "`id` の計測中の記録が無い（ほかの画面で記録・破棄済みも含む）",
+            "description": "`id` の計測中の記録が無い（ほかの画面で記録・破棄済みも含む）（code: `ACTIVE_WORK_NOT_FOUND`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "ACTIVE_WORK_NOT_FOUND"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1892,6 +876,7 @@
     },
     "/api/active-work/{id}/finish": {
       "post": {
+        "operationId": "finishActiveWork",
         "summary": "計測を終了し、計測中の記録の id で作業記録を作る",
         "description": "作業記録の作成と計測中の記録の片付けは、1 つのトランザクションで行う。`label_id` のラベルが無ければラベルなしで作り、`is_label_not_found` を `true` にする。エラーは 400 → 422 → 404 の順に判定し、先に当たったものを返す",
         "parameters": [
@@ -1945,69 +930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "ended_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "started_at",
-                    "ended_at",
-                    "created_at",
-                    "updated_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/SavedWorkRecord"
                 }
               }
             }
@@ -2017,241 +940,47 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "started_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "ended_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "label": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "color": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "color"
-                      ]
-                    },
-                    "is_label_not_found": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "started_at",
-                    "ended_at",
-                    "created_at",
-                    "updated_at",
-                    "label",
-                    "is_label_not_found"
-                  ]
+                  "$ref": "#/components/schemas/SavedWorkRecord"
                 }
               }
             }
           },
           "400": {
-            "description": "`started_at`・`ended_at` が無い・日時の形式が不正・型が違う・余分なキーがある",
+            "description": "`started_at`・`ended_at` が無い・日時の形式が不正・型が違う・余分なキーがある（code: `VALIDATION_ERROR`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "VALIDATION_ERROR"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない",
+            "description": "`Cf-Access-Jwt-Assertion` が無い・Access の JWT として検証できない（code: `UNAUTHORIZED`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "UNAUTHORIZED"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "`id` の計測中の記録も、同じ `id` の作業記録も無い",
+            "description": "`id` の計測中の記録も、同じ `id` の作業記録も無い（code: `ACTIVE_WORK_NOT_FOUND`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "ACTIVE_WORK_NOT_FOUND"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "422": {
-            "description": "`started_at` が `ended_at` 以降",
+            "description": "`started_at` が `ended_at` 以降（code: `INVALID_TIME_RANGE`）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "INVALID_TIME_RANGE"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                        "fields"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
