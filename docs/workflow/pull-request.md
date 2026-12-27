@@ -2,6 +2,8 @@
 
 本文は [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) の節をすべて埋める。
 
+PR は基本的に Issue に対応させる。無ければ、PR より先に Issue を作る。`release` に反映する PR と Dependabot の PR は除く。
+
 ## 件名
 
 - `<種別>(<対象>) <内容>` の形式で、72 文字以内（例: `fix(server) 許可したGoogleアカウントのみログインできるように制限する`）
