@@ -19,7 +19,7 @@
 
 ## mac/ — Mac アプリ
 
-- [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・配布・未決定事項
+- [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・配布・認証・未決定事項
 
 ## legacy/ — 移行前の記録
 
