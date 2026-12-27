@@ -82,7 +82,7 @@ export const createWorkRecord: AppRouteHandler<
   };
   /* 間に削除されても必ず読めるよう、作成と取得を 1 つのトランザクションで行う */
   const [inserted, selected] = await c.env.DB.batch<WorkRecordRow>([
-    prepareInsertWorkRecord(c.env.DB, row, { isExistingKept: true }),
+    prepareInsertWorkRecord(c.env.DB, row),
     c.env.DB.prepare(
       "SELECT id, title, label_id, started_at, ended_at, created_at, updated_at FROM work_records WHERE id = ?",
     ).bind(id),

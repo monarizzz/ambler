@@ -405,6 +405,21 @@ describe("POST /api/active-work/:id/finish", () => {
     expect(await counts()).toEqual(before);
   });
 
+  it("計測中の記録と同じ id の作業記録がすでにあれば、上書きせずに 200 で返し、計測中の記録を片付ける", async () => {
+    const id = await start();
+    await env.DB.prepare(
+      "INSERT INTO work_records (id, title, started_at, ended_at, created_at, updated_at) VALUES (?, ?, 1000, 2000, 2000, 2000)",
+    )
+      .bind(id, "先に記録")
+      .run();
+
+    const res = await finish(id, validBody);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id, title: "先に記録" });
+    expect(await activeWork(id)).toBeNull();
+  });
+
   it("計測中の記録も作業記録も無ければ 404 を返し、作業記録を作らない", async () => {
     const before = await counts();
 
