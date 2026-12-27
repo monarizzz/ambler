@@ -128,13 +128,14 @@ export const finishActiveWork: AppRouteHandler<
     updated_at: now,
   };
 
-  /* 作成は計測中の記録があるときだけにし、同じ batch の最後で片付ける。計測中でなければ何も変わらない */
-  const results = await c.env.DB.batch([
+  /* 作成は計測中の記録があるときだけにし、同じ batch の最後で片付ける。計測中でなければ何も変わらない。
+     同じ id の作業記録がすでにあるときは、作らずに片付けだけを行う */
+  const [inserted] = await c.env.DB.batch([
     prepareInsertWorkRecord(c.env.DB, row, { activeWorkId: id }),
     c.env.DB.prepare("DELETE FROM active_work WHERE id = ?").bind(id),
   ]);
-  if (results[results.length - 1].meta.changes === 0) {
-    /* 再送やほかの画面で、この計測をすでに記録していれば、作らずにその記録を返す */
+  if (inserted.meta.changes === 0) {
+    /* この計測をすでに記録していれば（再送・ほかの画面・作業記録としての追加）、その記録を返す */
     const recorded = await c.env.DB.prepare(
       "SELECT id, title, label_id, started_at, ended_at, created_at, updated_at FROM work_records WHERE id = ?",
     )

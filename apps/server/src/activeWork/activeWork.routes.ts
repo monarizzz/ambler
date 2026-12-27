@@ -90,7 +90,7 @@ export const finishActiveWorkRoute = createRoute({
   responses: {
     200: {
       description:
-        "`id` の計測中の記録が無く、同じ `id` の作業記録がある（再送やほかの画面で記録済み）。作らずにその作業記録",
+        "同じ `id` の作業記録がすでにある（再送やほかの画面で記録済み）。作りも上書きもせずにその作業記録。計測中の記録が残っていれば片付ける",
       content: { "application/json": { schema: savedWorkRecordSchema } },
     },
     201: {
