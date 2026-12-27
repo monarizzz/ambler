@@ -5,7 +5,7 @@
 ```mermaid
 erDiagram
     labels {
-        TEXT id PK "UUID"
+        TEXT id PK "UUID, CHECK 小文字"
         TEXT name "NOT NULL, UNIQUE"
         TEXT color "NOT NULL"
         INTEGER created_at "NOT NULL"
@@ -13,7 +13,7 @@ erDiagram
     }
 
     work_records {
-        TEXT id PK "UUID"
+        TEXT id PK "UUID, CHECK 小文字"
         TEXT title "NULL 可"
         TEXT label_id FK "NULL 可, ON DELETE SET NULL"
         INTEGER started_at "NOT NULL, INDEX"
@@ -23,7 +23,7 @@ erDiagram
     }
 
     active_work {
-        TEXT id PK "UUID"
+        TEXT id PK "UUID, CHECK 小文字"
         TEXT label_id FK "NULL 可, ON DELETE SET NULL"
         INTEGER started_at "NOT NULL"
         INTEGER created_at "NOT NULL"
@@ -40,6 +40,7 @@ erDiagram
   - API の JSON では ISO 8601（`2026-10-25T01:00:00.000Z`）で返す
 - 削除は物理削除。誤削除は D1 の Time Travel で戻す
 - 作業記録は終了してから作る。計測中の記録は `active_work` に持ち、終了し忘れたものが残っても新しく始められるよう件数を限らない
+- id は小文字の UUID だけを保存する。SQLite は大文字と小文字を区別して比べるため、`CHECK` 制約でも確かめる
 - 終了時に作る作業記録の id は、計測中の記録の id と同じにする
 - 作業記録と計測中の記録のラベルは 1 つだけ（`work_records.label_id`・`active_work.label_id`）。ラベルは作業の分類で、中身はタイトルで補う
 - `title` は NULL を許可する（フォームで任意入力のため）
