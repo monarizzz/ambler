@@ -2,11 +2,14 @@
 
 本文は [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) の節をすべて埋める。
 
+PR は基本的に Issue に対応させる。無ければ、PR より先に Issue を作る。`release` に反映する PR と Dependabot の PR は除く。
+
 ## 件名
 
 - `<種別>(<対象>) <内容>` の形式で、72 文字以内（例: `fix(server) 許可したGoogleアカウントのみログインできるように制限する`）
   - `<種別>` は [コミットと同じ](git-commit-principles.md#種別)
-  - `<対象>` は変更する `apps/` 配下のアプリ（`web` / `server`）か、デザインファイル（`design`）。複数なら `web,server` のようにつなぎ、どれでもなければ `(<対象>)` ごと省く
+  - `<対象>` は変更する `apps/` 配下のアプリ（`web` / `server` / `mac`）か、デザインファイル（`design`）。複数なら `web,server` のようにつなぎ、どれでもなければ `(<対象>)` ごと省く
+  - 1 つのアプリだけのデザインなら、`design:mac` のようにアプリ名を付けてもよい
   - 親 Issue・親 PR は `(<対象>)` ごと省く（[親と子](#親と子)）
 - Issue の件名も同じ形式にする
 
@@ -20,11 +23,11 @@
 
 - 親 Issue には付け、子 Issue には付けない（[親と子](#親と子)）
 - 種別に合うラベルを付ける（[対応表](git-commit-principles.md#種別)）
-- 種別とは別に、内容に合えば次のラベルも付ける
+- 種別とは別に、内容に合えば次のラベルも付ける。`AI・開発フロー` を付けるときは、`保守` を付けない
 
 | ラベル | 付ける Issue |
 | --- | --- |
-| `AI・開発フロー` | AGENTS.md・Skill・hook・Issue/PR テンプレートの変更 |
+| `AI・開発フロー` | `docs/workflow/`・AGENTS.md・Skill・hook・Issue/PR テンプレートの変更 |
 | `デザイン` | デザインファイル（`.pen`）の変更 |
 | `インフラ` | デプロイ・Cloudflare の設定 |
 | `調査・設計` | 実装の前に調べる・決める |
