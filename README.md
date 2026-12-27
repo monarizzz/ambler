@@ -26,11 +26,17 @@
 - **認証**: Cloudflare Access
 - **テスト**: Vitest
 
+### Mac アプリ（`apps/mac`・開発中）
+
+- **言語**: Swift
+- **UI**: SwiftUI
+
 ## ドキュメント
 
 - 設計・要件: [docs/](docs/README.md)
 - Web のコマンド: [apps/web/README.md](apps/web/README.md)
 - API のコマンド: [apps/server/README.md](apps/server/README.md)
+- Mac アプリのビルド: [apps/mac/README.md](apps/mac/README.md)
 
 ## セットアップ
 
