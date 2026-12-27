@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@hono/zod-openapi";
 
 /** id はクライアントが作る。再送でも同じ id を送れば、1 回目と同じ結果になる */
 export const createLabelSchema = z.strictObject(
@@ -43,17 +43,32 @@ export const labelIdParamSchema = z.object({
   id: z.uuid({ error: "ラベル ID の形式が正しくありません" }).toLowerCase(),
 });
 
-export const labelSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** #rrggbb 形式の小文字 */
-  color: z.string(),
-});
+export const labelSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    /** #rrggbb 形式の小文字 */
+    color: z.string(),
+  })
+  .openapi("Label");
+
+/**
+ * 記録に付いたラベル。OpenAPI では Label 自体が null を許す型になる。
+ * z.union([labelSchema, z.null()]) にすると、swift-openapi-generator が対応しておらず label の項目ごと消える
+ */
+export const attachedLabelSchema = labelSchema.nullable();
 
 /** 計測・作業記録の作成・更新のレスポンスに付ける。label_id を指定したのに、そのラベルが無くて付けられなかったら true */
 export const isLabelNotFoundSchema = z.boolean();
 
-export const createdLabelSchema = labelSchema.extend({
-  created_at: z.iso.datetime(),
-  updated_at: z.iso.datetime(),
-});
+/**
+ * 名前を付けた型を広げるときは、extend ではなく shape を展開する。
+ * extend にすると OpenAPI で allOf になり、Swift で項目が入れ子の型に分かれる
+ */
+export const createdLabelSchema = z
+  .object({
+    ...labelSchema.shape,
+    created_at: z.iso.datetime(),
+    updated_at: z.iso.datetime(),
+  })
+  .openapi("CreatedLabel");

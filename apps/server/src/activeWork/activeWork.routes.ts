@@ -14,6 +14,7 @@ import {
 } from "../workRecords/workRecords.schemas";
 
 export const listActiveWorksRoute = createRoute({
+  operationId: "listActiveWorks",
   method: "get",
   path: "/",
   summary: "計測中の記録を、開始が新しい順にすべて取得する",
@@ -27,6 +28,7 @@ export const listActiveWorksRoute = createRoute({
 });
 
 export const startActiveWorkRoute = createRoute({
+  operationId: "startActiveWork",
   method: "post",
   path: "/",
   summary: "計測を開始する",
@@ -60,6 +62,7 @@ export const startActiveWorkRoute = createRoute({
 });
 
 export const deleteActiveWorkRoute = createRoute({
+  operationId: "deleteActiveWork",
   method: "delete",
   path: "/{id}",
   summary: "計測中の記録を破棄する",
@@ -75,6 +78,7 @@ export const deleteActiveWorkRoute = createRoute({
 });
 
 export const finishActiveWorkRoute = createRoute({
+  operationId: "finishActiveWork",
   method: "post",
   path: "/{id}/finish",
   summary: "計測を終了し、計測中の記録の id で作業記録を作る",
