@@ -165,6 +165,16 @@ describe("POST /api/labels", () => {
       expect(await res.json()).toMatchObject({ id, name: "上書き前" });
     });
 
+    it("大文字で送っても、小文字の id の再送として 200 を返す", async () => {
+      const body = { id: crypto.randomUUID(), name: "大文字の再送" };
+      await postJson(body);
+
+      const res = await postJson({ ...body, id: body.id.toUpperCase() });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject(body);
+    });
+
     it("同時に送っても 201 と 200 を返す", async () => {
       const body = { id: crypto.randomUUID(), name: "同時の再送" };
 
@@ -209,6 +219,16 @@ describe("DELETE /api/labels/:id", () => {
         .bind(id)
         .first(),
     ).toBeNull();
+  });
+
+  it("大文字の id でも、小文字の id のラベルを削除する", async () => {
+    const { id } = (await (
+      await postLabel({ name: "大文字で削除" })
+    ).json()) as { id: string };
+
+    const res = await del(id.toUpperCase());
+
+    expect(res.status).toBe(204);
   });
 
   it("ラベルが無ければ 404 を返す", async () => {

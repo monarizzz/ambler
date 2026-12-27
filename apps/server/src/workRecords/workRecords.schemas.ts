@@ -31,6 +31,7 @@ const title = z
 
 const labelId = z
   .string({ error: "ラベル ID は文字列で指定してください" })
+  .toLowerCase()
   .nullable()
   .transform((value) => value || null);
 
@@ -52,12 +53,14 @@ export const workRecordContentSchema = z.strictObject(
 
 /** id はクライアントが作る。再送でも同じ id を送れば、作業記録は 1 件しかできない */
 export const createWorkRecordSchema = workRecordContentSchema.extend({
-  id: z.uuid({
-    error: (issue) =>
-      issue.input === undefined
-        ? "ID は必須です"
-        : "ID は UUID で指定してください",
-  }),
+  id: z
+    .uuid({
+      error: (issue) =>
+        issue.input === undefined
+          ? "ID は必須です"
+          : "ID は UUID で指定してください",
+    })
+    .toLowerCase(),
 });
 
 /** 省略した項目は変更しない。title と label_id は null・空文字で空にする */

@@ -662,3 +662,66 @@ describe("ラベルを削除したとき", () => {
     ).toEqual({ id, label_id: null });
   });
 });
+
+describe("大文字の UUID", () => {
+  const request = (method: string, id: string, body?: object) =>
+    app.request(
+      `/api/work-records/${id}`,
+      {
+        method,
+        headers: { ...accessHeaders, "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      },
+      env,
+    );
+
+  it("追加では、小文字の id の再送として 200 を返す", async () => {
+    const body = newBody();
+    await postJson(body);
+
+    const res = await postJson({ ...body, id: body.id.toUpperCase() });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: body.id });
+  });
+
+  it("更新と削除では、小文字の id の作業記録を対象にする", async () => {
+    const body = newBody();
+    await postJson(body);
+
+    const updated = await request("PATCH", body.id.toUpperCase(), {
+      title: "更新後",
+    });
+    const deleted = await request("DELETE", body.id.toUpperCase());
+
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toMatchObject({
+      id: body.id,
+      title: "更新後",
+    });
+    expect(deleted.status).toBe(204);
+  });
+
+  it("label_id では、追加でも更新でも小文字の id のラベルを付ける", async () => {
+    const labelId = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO labels (id, name, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(labelId, "大文字で指定するラベル", "#111111", 1000, 1000)
+      .run();
+    const label_id = labelId.toUpperCase();
+    const { id } = (await (await postJson(newBody())).json()) as {
+      id: string;
+    };
+
+    const created = await postJson({ ...newBody(), label_id });
+    const updated = await request("PATCH", id, { label_id });
+
+    for (const res of [created, updated]) {
+      expect(await res.json()).toMatchObject({
+        label: { id: labelId },
+        is_label_not_found: false,
+      });
+    }
+  });
+});
