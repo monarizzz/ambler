@@ -1,0 +1,3 @@
+# Xcode の個人ごとの設定とビルドの出力
+xcuserdata/
+.build/
