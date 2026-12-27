@@ -63,7 +63,7 @@ packages/openapi  … openapi.json（API から出力し、Swift のクライア
 ```
 
 - `packages/openapi` は Swift のクライアントを作るときに追加する
-- `apps/web`・`apps/server` は自分の `package.json`・`tsconfig.json` を持つ
+- `apps/` の各アプリは自分の `package.json` を持つ。`apps/web`・`apps/server` は `tsconfig.json` も持つ
 - ESLint の設定はルートに 1 つ置き、`apps/` ごとに適用するルールを分ける
 
 ## 未決定
