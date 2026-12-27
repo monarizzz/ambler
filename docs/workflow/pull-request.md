@@ -53,4 +53,6 @@ PR は基本的に Issue に対応させる。無ければ、PR より先に Iss
 ### 子
 
 - Issue: 作業ごとに作り、親 Issue のサブ Issue にする。1 子 Issue = 1 子 PR。「目的・背景」は「なし」とし、作業に要る事実は「詳細」に書く
-- PR: 子の作業ブランチから親ブランチ宛て。「関連 Issue」には親 Issue を `Refs #<番号>` で書く。`Close` は `main` 宛てでしか効かないため、子 PR がマージされて作業が終わったら、子 Issue を手で閉じる
+- PR: 子の作業ブランチから親ブランチ宛て。「関連 Issue」には親 Issue を `Refs #<番号>` で書く。`Close` は `main` 宛てでしか効かないため、次のようにする
+  - 子の作業ブランチを `gh issue develop` で切り、子 PR を子 Issue の「Development」欄に紐付ける
+  - 子 PR がマージされて作業が終わったら、子 Issue を手で閉じる

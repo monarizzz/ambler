@@ -10,7 +10,7 @@ description: 最新の main（子の作業なら親ブランチ）から作業�
 ## 手順
 
 1. `git status --short` で未コミットの変更を確認する
-   - 変更があれば、手順 3 の `git switch`・`git pull` と手順 6 の代わりに `git worktree add ../link-to-notion-db-<内容> -b <ブランチ名> origin/<起点のブランチ>` で worktree に切る。以降の作業はその worktree で行う
+   - 変更があれば、手順 3 の `git switch`・`git pull` と手順 6 の代わりに `git worktree add ../link-to-notion-db-<内容> -b <ブランチ名> origin/<起点のブランチ>` で worktree に切る。子の作業ブランチは、手順 6 の `gh issue develop` に `--worktree ../link-to-notion-db-<内容>` を付けて切る。以降の作業はその worktree で行う
    - 親ブランチがまだ無いときは、手順 3 の「親ブランチがまだ無ければ」の処理を、`git worktree add ../link-to-notion-db-<機能> -b <親ブランチ> origin/main` で作った worktree の中で行う。親ブランチの push と親 PR の作成が済んだら、その worktree を `git worktree remove` で削除してから、子の worktree を `origin/<親ブランチ>` から切る
 2. `git fetch --prune` する
 3. 起点のブランチ（親ブランチの指定があればそれ、無ければ `main`）に `git switch` して `git pull` する
@@ -23,4 +23,6 @@ description: 最新の main（子の作業なら親ブランチ）から作業�
 5. ブランチ名を決める
    - 引数があればそれを使う。無ければ Issue や会話から `<種別>/<内容>` を考え、ユーザーに確認する
    - 種別は [git-commit-principles.md](../../../docs/workflow/git-commit-principles.md#種別) の表から選ぶ
-6. `git switch -c <ブランチ名>` で切り、ブランチ名と削除したブランチを返す
+6. ブランチを切り、ブランチ名と削除したブランチを返す
+   - 子の作業ブランチ: `gh issue develop <子 Issue の番号> --base <親ブランチ> --name <ブランチ名> --checkout`。リモートにもブランチができ、そこから作った PR が子 Issue に紐付く
+   - それ以外: `git switch -c <ブランチ名>`
