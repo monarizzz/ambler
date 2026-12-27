@@ -1,0 +1,11 @@
+{
+  "name": "mac",
+  "description": "Mac アプリのコマンドを、Web・API と同じ pnpm から動かすためのファイル。ライブラリは入れない",
+  "scripts": {
+    "dev": "pnpm run build && (pkill -x MonelogWork || true) && open -n .build/Build/Products/Debug/MonelogWork.app",
+    "build": "xcodebuild build -quiet -project MonelogWork.xcodeproj -scheme MonelogWork -destination platform=macOS -derivedDataPath .build",
+    "test": "set -o pipefail; xcodebuild test -project MonelogWork.xcodeproj -scheme MonelogWork -destination platform=macOS -derivedDataPath .build | grep -E '^(◇|✔|✘)|: error: '",
+    "lint": "xcrun swift-format lint --strict --recursive MonelogWork MonelogWorkTests",
+    "format": "xcrun swift-format format --in-place --recursive MonelogWork MonelogWorkTests"
+  }
+}
