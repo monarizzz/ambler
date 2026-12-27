@@ -459,3 +459,64 @@ describe("POST /api/active-work/:id/finish", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("大文字の UUID", () => {
+  const request = (method: string, path: string, body?: object) =>
+    app.request(
+      `/api/active-work/${path}`,
+      {
+        method,
+        headers: { ...accessHeaders, "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      },
+      env,
+    );
+
+  it("開始では、小文字の id の再送として 200 を返す", async () => {
+    const id = await start();
+
+    const res = await postStart({ id: id.toUpperCase() });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id });
+    expect(await activeWorkCount()).toBe(1);
+  });
+
+  it("終了では、小文字の id の計測を作業記録にする", async () => {
+    const id = await start();
+
+    const res = await request("POST", `${id.toUpperCase()}/finish`, {
+      started_at: startedAt,
+      ended_at: "2026-12-13T11:00:00+09:00",
+    });
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ id });
+    expect(await activeWorkCount()).toBe(0);
+  });
+
+  it("破棄では、小文字の id の計測を消す", async () => {
+    const id = await start();
+
+    const res = await request("DELETE", id.toUpperCase());
+
+    expect(res.status).toBe(204);
+    expect(await activeWorkCount()).toBe(0);
+  });
+
+  it("label_id では、小文字の id のラベルを付ける", async () => {
+    const labelId = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO labels (id, name, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(labelId, "大文字で指定するラベル", "#111111", 1000, 1000)
+      .run();
+
+    const res = await postStart({ label_id: labelId.toUpperCase() });
+
+    expect(await res.json()).toMatchObject({
+      label: { id: labelId },
+      is_label_not_found: false,
+    });
+  });
+});
