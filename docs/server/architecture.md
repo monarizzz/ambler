@@ -58,13 +58,12 @@ Hono の API と D1 によるバックエンドの構成。
 ```
 apps/web          … Next.js
 apps/server       … Hono（API・認証など、サーバー側の処理）
+apps/mac          … Mac アプリ（Swift）
 packages/openapi  … openapi.json（API から出力し、Swift のクライアントはここから型を生成する）
 ```
 
 - `packages/openapi` は Swift のクライアントを作るときに追加する
-
-- Mac アプリは作るときに `apps/` へ追加する
-- `apps/` の各アプリは自分の `package.json`・`tsconfig.json` を持つ
+- `apps/web`・`apps/server` は自分の `package.json`・`tsconfig.json` を持つ
 - ESLint の設定はルートに 1 つ置き、`apps/` ごとに適用するルールを分ける
 
 ## 未決定
