@@ -10,11 +10,14 @@ GitHub Actions のワークフローと、それぞれが動く条件・やる�
 | `web` | Type check（`pnpm typecheck:web`） | `apps/web/**`・`apps/server/**`・共通ファイル |
 | `storybook` | Storybook test（`pnpm test:storybook`） | `apps/web/**`・共通ファイル |
 | `server` | Type check（`pnpm typecheck:server`）・Test（`pnpm test:server`） | `apps/server/**`・共通ファイル |
+| `mac` | Build and test（`pnpm build:mac`・`pnpm test:mac`） | `apps/mac/**`・`.github/actions/setup/**`・`mac` のワークフロー自身 |
 | `Claude Code` | `@claude` への応答 | Issue の本文・タイトル、Issue・PR のコメント、PR のレビューに `@claude` があるとき |
 
 - 共通ファイルは `package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`・`.github/actions/setup/**` と、そのワークフロー自身
 - `web` は server の型（`AppType` など）を参照するため、server の変更でも型チェックする
-- `repo`・`web`・`storybook`・`server` は PR と main への push で動く。main で作ったキャッシュしか PR から読めないため
+- `mac` は macOS 27 と Xcode 27 が入った `xcode-27` で動く。ほかは `ubuntu-latest`
+- `mac` はライブラリを使わないため、`package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml` の変更では動かない
+- `repo`・`web`・`storybook`・`server`・`mac` は PR と main への push で動く。main で作ったキャッシュしか PR から読めないため
 - main に必須チェックは無い。動かなかったワークフローがあっても、PR のマージは止まらない
 
 ## 共通の構成
