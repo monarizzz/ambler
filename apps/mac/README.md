@@ -19,4 +19,4 @@ pnpm lint:mac
 pnpm format:mac
 ```
 
-Xcode で動かすときは `apps/mac/MonelogWork.xcodeproj` を開き、⌘R を押す。
+Xcode で動かすときは `apps/mac/Ambler.xcodeproj` を開き、⌘R を押す。

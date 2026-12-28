@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000006"
-               BuildableName = "MonelogWork.app"
-               BlueprintName = "MonelogWork"
-               ReferencedContainer = "container:MonelogWork.xcodeproj">
+               BuildableName = "Ambler.app"
+               BlueprintName = "Ambler"
+               ReferencedContainer = "container:Ambler.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000016"
-               BuildableName = "MonelogWorkTests.xctest"
-               BlueprintName = "MonelogWorkTests"
-               ReferencedContainer = "container:MonelogWork.xcodeproj">
+               BuildableName = "AmblerTests.xctest"
+               BlueprintName = "AmblerTests"
+               ReferencedContainer = "container:Ambler.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000006"
-               BuildableName = "MonelogWork.app"
-               BlueprintName = "MonelogWork"
-               ReferencedContainer = "container:MonelogWork.xcodeproj">
+               BuildableName = "Ambler.app"
+               BlueprintName = "Ambler"
+               ReferencedContainer = "container:Ambler.xcodeproj">
             </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
