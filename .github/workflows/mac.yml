@@ -1,0 +1,32 @@
+name: mac
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/mac/**"
+      - ".github/workflows/mac.yml"
+      - ".github/actions/setup/**"
+  # main で保存したキャッシュだけが各 PR から読めるため、main でも実行してキャッシュを作る
+  push:
+    branches: [main]
+    paths: *paths
+
+# 同一 PR に連続で push した場合、古い run を打ち切る
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # テストにもビルドが要るため、ジョブを分けず、同じビルドの出力を使い回す
+  test:
+    name: Build and test
+    # macOS 27 と Xcode 27 が入ったイメージ。macos-latest は macOS 26 のため使えない
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build:mac
+      - run: pnpm test:mac
