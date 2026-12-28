@@ -12,24 +12,24 @@
 			containerPortal = A10000000000000000000009 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000006;
-			remoteInfo = MonelogWork;
+			remoteInfo = Ambler;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000001 /* MonelogWork.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MonelogWork.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000011 /* MonelogWorkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonelogWorkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* Ambler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ambler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000011 /* AmblerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AmblerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000002 /* MonelogWork */ = {
+		A10000000000000000000002 /* Ambler */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MonelogWork;
+			path = Ambler;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000012 /* MonelogWorkTests */ = {
+		A10000000000000000000012 /* AmblerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MonelogWorkTests;
+			path = AmblerTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -55,8 +55,8 @@
 		A10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000002 /* MonelogWork */,
-				A10000000000000000000012 /* MonelogWorkTests */,
+				A10000000000000000000002 /* Ambler */,
+				A10000000000000000000012 /* AmblerTests */,
 				A10000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -64,8 +64,8 @@
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000001 /* MonelogWork.app */,
-				A10000000000000000000011 /* MonelogWorkTests.xctest */,
+				A10000000000000000000001 /* Ambler.app */,
+				A10000000000000000000011 /* AmblerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,9 +73,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000006 /* MonelogWork */ = {
+		A10000000000000000000006 /* Ambler */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXNativeTarget "MonelogWork" */;
+			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXNativeTarget "Ambler" */;
 			buildPhases = (
 				A10000000000000000000007 /* Sources */,
 				A10000000000000000000003 /* Frameworks */,
@@ -86,18 +86,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000002 /* MonelogWork */,
+				A10000000000000000000002 /* Ambler */,
 			);
-			name = MonelogWork;
+			name = Ambler;
 			packageProductDependencies = (
 			);
-			productName = MonelogWork;
-			productReference = A10000000000000000000001 /* MonelogWork.app */;
+			productName = Ambler;
+			productReference = A10000000000000000000001 /* Ambler.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000016 /* MonelogWorkTests */ = {
+		A10000000000000000000016 /* AmblerTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000018 /* Build configuration list for PBXNativeTarget "MonelogWorkTests" */;
+			buildConfigurationList = A10000000000000000000018 /* Build configuration list for PBXNativeTarget "AmblerTests" */;
 			buildPhases = (
 				A10000000000000000000015 /* Sources */,
 				A10000000000000000000013 /* Frameworks */,
@@ -109,13 +109,13 @@
 				A10000000000000000000017 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000012 /* MonelogWorkTests */,
+				A10000000000000000000012 /* AmblerTests */,
 			);
-			name = MonelogWorkTests;
+			name = AmblerTests;
 			packageProductDependencies = (
 			);
-			productName = MonelogWorkTests;
-			productReference = A10000000000000000000011 /* MonelogWorkTests.xctest */;
+			productName = AmblerTests;
+			productReference = A10000000000000000000011 /* AmblerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -137,7 +137,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A1000000000000000000000A /* Build configuration list for PBXProject "MonelogWork" */;
+			buildConfigurationList = A1000000000000000000000A /* Build configuration list for PBXProject "Ambler" */;
 			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -151,8 +151,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000006 /* MonelogWork */,
-				A10000000000000000000016 /* MonelogWorkTests */,
+				A10000000000000000000006 /* Ambler */,
+				A10000000000000000000016 /* AmblerTests */,
 			);
 		};
 /* End PBXProject section */
@@ -194,7 +194,7 @@
 /* Begin PBXTargetDependency section */
 		A10000000000000000000017 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000006 /* MonelogWork */;
+			target = A10000000000000000000006 /* Ambler */;
 			targetProxy = A10000000000000000000010 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -236,9 +236,9 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Monelog Work";
+				INFOPLIST_KEY_CFBundleDisplayName = Ambler;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.work;
+				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.ambler;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -255,9 +255,9 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Monelog Work";
+				INFOPLIST_KEY_CFBundleDisplayName = Ambler;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.work;
+				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.ambler;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -274,12 +274,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.work.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.ambler.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MonelogWork.app/Contents/MacOS/MonelogWork";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ambler.app/Contents/MacOS/Ambler";
 			};
 			name = Debug;
 		};
@@ -292,19 +292,19 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.work.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = me.monelog.ambler.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MonelogWork.app/Contents/MacOS/MonelogWork";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ambler.app/Contents/MacOS/Ambler";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A1000000000000000000000A /* Build configuration list for PBXProject "MonelogWork" */ = {
+		A1000000000000000000000A /* Build configuration list for PBXProject "Ambler" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000C /* Debug */,
@@ -313,7 +313,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1000000000000000000000B /* Build configuration list for PBXNativeTarget "MonelogWork" */ = {
+		A1000000000000000000000B /* Build configuration list for PBXNativeTarget "Ambler" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000E /* Debug */,
@@ -322,7 +322,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000018 /* Build configuration list for PBXNativeTarget "MonelogWorkTests" */ = {
+		A10000000000000000000018 /* Build configuration list for PBXNativeTarget "AmblerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000019 /* Debug */,

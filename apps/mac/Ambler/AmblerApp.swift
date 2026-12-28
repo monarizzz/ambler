@@ -1,10 +1,10 @@
 import SwiftUI
 
 @main
-struct MonelogWorkApp: App {
+struct AmblerApp: App {
   var body: some Scene {
     // 計測中の状態は 1 つなので、ウィンドウも 1 つにする
-    Window("Monelog Work", id: "main") {
+    Window("Ambler", id: "main") {
       ContentView()
     }
   }
