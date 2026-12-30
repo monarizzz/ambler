@@ -22,7 +22,6 @@ const eslintConfig = defineConfig([
     "apps/web/.wrangler/**",
     "apps/web/.open-next/**",
     "apps/server/worker-configuration.d.ts",
-    // 別のブランチの作業場所
     ".claude/worktrees/**",
   ]),
   {
