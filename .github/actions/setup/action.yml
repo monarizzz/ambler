@@ -1,6 +1,11 @@
 name: Setup
 description: pnpm・Node.js を準備し、node_modules をキャッシュから復元する。ヒットしなければ pnpm install する
 
+inputs:
+  install:
+    description: 依存を用意するか。ライブラリを使わず、pnpm のコマンドだけを動かすジョブでは "false" にする
+    default: "true"
+
 runs:
   using: composite
   steps:
@@ -13,6 +18,7 @@ runs:
     # ヒット時は pnpm install を丸ごとスキップする。
     # pnpm は各ワークスペースの依存を apps/*/node_modules にシンボリックリンクで置くため、両方をキャッシュする。
     - name: Restore node_modules
+      if: inputs.install == 'true'
       id: node-modules
       uses: actions/cache@v6
       with:
@@ -20,6 +26,6 @@ runs:
           node_modules
           apps/*/node_modules
         key: ${{ runner.os }}-node24-node-modules-${{ hashFiles('pnpm-lock.yaml') }}
-    - if: steps.node-modules.outputs.cache-hit != 'true'
+    - if: inputs.install == 'true' && steps.node-modules.outputs.cache-hit != 'true'
       run: pnpm install --frozen-lockfile
       shell: bash
