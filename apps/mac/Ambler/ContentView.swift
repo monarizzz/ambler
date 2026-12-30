@@ -1,16 +1,20 @@
 import SwiftUI
 
 struct ContentView: View {
-  @State private var isMeasuring: Bool = false
+  @State private var startedAt: Date? = nil
 
   var body: some View {
     VStack {
-      if isMeasuring {
+      if let startedAt {
         Text("計測中")
+        TimelineView(.periodic(from: startedAt, by: 1)) { context in
+          let elapsed = Duration.seconds(context.date.timeIntervalSince(startedAt))
+          Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
+        }
       } else {
         Text("こんにちは")
         Button("はじめる") {
-          isMeasuring = true
+          startedAt = Date()
         }
       }
     }
