@@ -1,20 +1,27 @@
 import SwiftUI
 
 struct ContentView: View {
-  @Environment(ActiveWorkViewModel.self) private var activeWork
+  @Environment(ActiveWorkViewModel.self) private var viewModel
+  /// 計測前画面で選んでいるラベル
+  @State private var label: Label?
 
   var body: some View {
     VStack {
-      if let startedAt = activeWork.startedAt {
+      if let activeWork = viewModel.activeWork {
         Text("計測中")
-        TimelineView(.periodic(from: startedAt, by: 1)) { context in
-          let elapsed = Duration.seconds(context.date.timeIntervalSince(startedAt))
+        if let label = activeWork.label {
+          Text(label.name)
+        }
+        TimelineView(.periodic(from: activeWork.startedAt, by: 1)) { context in
+          let elapsed = Duration.seconds(context.date.timeIntervalSince(activeWork.startedAt))
           Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
         }
       } else {
         Text("こんにちは")
+        LabelSelect(labels: Label.samples, label: $label)
+          .fixedSize()
         Button("はじめる") {
-          activeWork.start()
+          viewModel.start(label: label)
         }
       }
     }
