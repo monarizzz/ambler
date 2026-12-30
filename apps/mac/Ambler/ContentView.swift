@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
-  @State private var startedAt: Date? = nil
+  @Environment(ActiveWorkViewModel.self) private var activeWork
 
   var body: some View {
     VStack {
-      if let startedAt {
+      if let startedAt = activeWork.startedAt {
         Text("計測中")
         TimelineView(.periodic(from: startedAt, by: 1)) { context in
           let elapsed = Duration.seconds(context.date.timeIntervalSince(startedAt))
@@ -14,7 +14,7 @@ struct ContentView: View {
       } else {
         Text("こんにちは")
         Button("はじめる") {
-          startedAt = Date()
+          activeWork.start()
         }
       }
     }
@@ -24,4 +24,5 @@ struct ContentView: View {
 
 #Preview {
   ContentView()
+    .environment(ActiveWorkViewModel())
 }
