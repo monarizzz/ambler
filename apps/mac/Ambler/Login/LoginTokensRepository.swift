@@ -5,12 +5,14 @@ import Security
 struct LoginTokensRepository {
   /// キーチェーンの中で、ほかの項目と区別する名前
   var service = "me.monelog.ambler.login-tokens"
+  /// ほかの接続先のトークンを送らないように、接続先ごとに分けて保存する
+  var environment = APIEnvironment.current
 
   private var query: [CFString: Any] {
     [
       kSecClass: kSecClassGenericPassword,
       kSecAttrService: service,
-      kSecAttrAccount: "stg",
+      kSecAttrAccount: environment.rawValue,
     ]
   }
 

@@ -22,7 +22,7 @@ final class ActiveWorkViewModel {
   private(set) var isSubmitFailed = false
   private let repository: ActiveWorkRepository
 
-  init(repository: ActiveWorkRepository = ActiveWorkRepository(client: Client.local)) {
+  init(repository: ActiveWorkRepository = ActiveWorkRepository(client: Client.current)) {
     self.repository = repository
   }
 

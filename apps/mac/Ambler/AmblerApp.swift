@@ -4,7 +4,13 @@ import SwiftUI
 struct AmblerApp: App {
   @State private var activeWorkViewModel = ActiveWorkViewModel()
   @State private var labelViewModel = LabelViewModel()
-  @State private var loginViewModel = LoginViewModel()
+  @State private var loginViewModel: LoginViewModel
+
+  init() {
+    let loginViewModel = LoginViewModel()
+    if APIEnvironment.current.isLoginRequired { loginViewModel.loadSavedTokens() }
+    _loginViewModel = State(initialValue: loginViewModel)
+  }
 
   var body: some Scene {
     // 計測中の状態は 1 つなので、ウィンドウも 1 つにする
@@ -13,7 +19,11 @@ struct AmblerApp: App {
         .environment(activeWorkViewModel)
         .environment(labelViewModel)
         .task { await labelViewModel.load() }
-        .task { loginViewModel.loadSavedTokens() }
+        .onChange(of: loginViewModel.status) { _, status in
+          // ログインする前は読み込めていないので、読み込み直す
+          guard case .loggedIn = status else { return }
+          Task { await labelViewModel.load() }
+        }
         .alert(
           "ログインできませんでした",
           isPresented: Binding(
@@ -22,6 +32,8 @@ struct AmblerApp: App {
           )
         ) {}
     }
-    .commands { LoginCommands(viewModel: loginViewModel) }
+    .commands {
+      LoginCommands(viewModel: loginViewModel, environment: .current)
+    }
   }
 }

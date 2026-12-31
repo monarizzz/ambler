@@ -6,7 +6,7 @@ import Testing
 final class LoginTokensRepositoryTests {
   /// 本物のトークンに触れないように、テストごとに別の名前で保存する
   private let repository = LoginTokensRepository(
-    service: "me.monelog.ambler.tests.\(UUID().uuidString)")
+    service: "me.monelog.ambler.tests.\(UUID().uuidString)", environment: .stg)
 
   isolated deinit {
     try? repository.delete()
@@ -31,6 +31,15 @@ final class LoginTokensRepositoryTests {
     try repository.save(tokens(2))
 
     #expect(repository.getTokens() == tokens(2))
+  }
+
+  @Test("ほかの接続先のトークンは読み出さない")
+  func separatesTokensByEnvironment() throws {
+    try repository.save(tokens(1))
+
+    let production = LoginTokensRepository(service: repository.service, environment: .production)
+
+    #expect(production.getTokens() == nil)
   }
 
   @Test("保存していないときと消したあとは、nil になる")

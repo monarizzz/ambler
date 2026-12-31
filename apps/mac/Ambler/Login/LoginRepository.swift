@@ -2,11 +2,11 @@ import Foundation
 
 /// Cloudflare Access にブラウザでログインし、トークンを受け取る。流れは docs/mac/requirements.md の「認証」
 struct LoginRepository {
-  /// トークンで使えるようにする API
-  private static let resource = "https://work-stg.monelog.me/api"
   private static let endpoint = URL(
     string: "https://monelog.cloudflareaccess.com/cdn-cgi/access/oauth")!
 
+  /// トークンで使えるようにする API
+  let resource: String
   /// ブラウザで開く
   let openURL: (URL) -> Void
   var send: (URLRequest) async throws -> (Data, URLResponse) = {
@@ -24,7 +24,7 @@ struct LoginRepository {
     let pkce = PKCE(verifier: PKCE.randomString())
     let state = PKCE.randomString()
     openURL(
-      Self.authorizationURL(
+      authorizationURL(
         clientId: clientId, redirectURL: redirectURL, challenge: pkce.challenge, state: state))
 
     let timer = Task {
@@ -52,7 +52,7 @@ struct LoginRepository {
       let tokenEndpointAuthMethod = "none"
       let grantTypes = ["authorization_code", "refresh_token"]
       let responseTypes = ["code"]
-      let resource = LoginRepository.resource
+      let resource: String
     }
     struct Response: Decodable {
       let clientId: String
@@ -63,14 +63,15 @@ struct LoginRepository {
     var request = URLRequest(url: Self.endpoint.appending(path: "registration"))
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try encoder.encode(Body(redirectUris: [redirectURL.absoluteString]))
+    request.httpBody = try encoder.encode(
+      Body(redirectUris: [redirectURL.absoluteString], resource: resource))
     return try await response(Response.self, for: request).clientId
   }
 
-  static func authorizationURL(
+  private func authorizationURL(
     clientId: String, redirectURL: URL, challenge: String, state: String
   ) -> URL {
-    endpoint.appending(path: "authorization").appending(queryItems: [
+    Self.endpoint.appending(path: "authorization").appending(queryItems: [
       URLQueryItem(name: "response_type", value: "code"),
       URLQueryItem(name: "client_id", value: clientId),
       URLQueryItem(name: "redirect_uri", value: redirectURL.absoluteString),
@@ -108,7 +109,7 @@ struct LoginRepository {
       URLQueryItem(name: "client_id", value: clientId),
       URLQueryItem(name: "redirect_uri", value: redirectURL.absoluteString),
       URLQueryItem(name: "code_verifier", value: verifier),
-      URLQueryItem(name: "resource", value: Self.resource),
+      URLQueryItem(name: "resource", value: resource),
     ]
     var request = URLRequest(url: Self.endpoint.appending(path: "token"))
     request.httpMethod = "POST"
