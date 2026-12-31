@@ -18,8 +18,7 @@ struct StoppedContent: View {
       .fixedSize()
     DatePicker("終了", selection: $endedAt, in: startedAt...)
       .fixedSize()
-    LabelSelect(labels: Label.samples, label: $label)
-      .fixedSize()
+    LabelSelect(label: $label)
     Button("送る") {
       onSubmit()
     }
@@ -33,4 +32,5 @@ struct StoppedContent: View {
   VStack {
     StoppedContent(startedAt: $startedAt, endedAt: $endedAt, label: $label, onSubmit: {})
   }
+  .environment(LabelViewModel(status: .loaded(Label.samples)))
 }
