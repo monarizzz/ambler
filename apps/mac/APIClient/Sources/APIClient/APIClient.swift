@@ -1,2 +1,12 @@
-// API を呼ぶコードは、ビルドのたびに openapi.json から生成する。
-// 手書きの Swift ファイルが 1 つも無いとビルドできないため、このファイルを置いている
+import Foundation
+import OpenAPIURLSession
+
+// API を呼ぶコード（Client など）は、ビルドのたびに openapi.json から生成する
+
+extension Client {
+  /// 手元の API（`pnpm dev:server`）を呼ぶクライアント
+  public static let local = Client(
+    serverURL: URL(string: "http://localhost:8787")!,
+    transport: URLSessionTransport()
+  )
+}
