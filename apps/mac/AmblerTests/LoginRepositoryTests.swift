@@ -10,6 +10,7 @@ struct LoginRepositoryTests {
     let access = StubAccess()
     var opened: [String: String] = [:]
     let repository = LoginRepository(
+      resource: "https://work-stg.monelog.me/api",
       openURL: { url in
         opened = queryItems(url.query(percentEncoded: true) ?? "")
         Task { try await returnFromBrowser(url, ["code": "code-1"]) }
@@ -33,6 +34,7 @@ struct LoginRepositoryTests {
   @Test("ブラウザでログインをやめると、エラーになる")
   func throwsWhenDenied() async {
     let repository = LoginRepository(
+      resource: "https://work-stg.monelog.me/api",
       openURL: { url in Task { try await returnFromBrowser(url, ["error": "access_denied"]) } },
       send: StubAccess().send)
 
@@ -43,6 +45,7 @@ struct LoginRepositoryTests {
   func ignoresOtherState() async {
     let access = StubAccess()
     let repository = LoginRepository(
+      resource: "https://work-stg.monelog.me/api",
       openURL: { url in
         Task { try await returnFromBrowser(url, ["code": "code-1", "state": "other"]) }
       },
@@ -56,6 +59,7 @@ struct LoginRepositoryTests {
   func throwsOnErrorResponse() async {
     var isOpened = false
     let repository = LoginRepository(
+      resource: "https://work-stg.monelog.me/api",
       openURL: { _ in isOpened = true },
       send: { (Data(), httpResponse($0, status: 400)) })
 

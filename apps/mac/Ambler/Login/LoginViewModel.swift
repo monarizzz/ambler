@@ -19,6 +19,7 @@ final class LoginViewModel {
 
   init(
     getTokens: @escaping () async throws -> LoginTokens = LoginRepository(
+      resource: APIEnvironment.current.url.appending(path: "api").absoluteString,
       openURL: { NSWorkspace.shared.open($0) }
     ).login,
     tokensRepository: LoginTokensRepository = LoginTokensRepository()

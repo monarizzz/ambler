@@ -10,3 +10,15 @@ func decodesLabel() throws {
 
   #expect(label.name == "開発")
 }
+
+@Test("アクセストークンがあれば、API の呼び出しに付ける", arguments: ["access-1", nil])
+func sendsAccessToken(accessToken: String?) async throws {
+  let transport = StubTransport(["listLabels": [.unauthorized]])
+  let client = Client(
+    apiURL: URL(string: "http://localhost")!, transport: transport,
+    getAccessToken: { accessToken })
+
+  _ = try await client.listLabels()
+
+  #expect(await transport.sent.map(\.authorization) == [accessToken.map { "Bearer \($0)" }])
+}

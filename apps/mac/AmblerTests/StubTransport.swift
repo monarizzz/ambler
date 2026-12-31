@@ -21,6 +21,7 @@ actor StubTransport: ClientTransport {
   struct Sent {
     let operationID: String
     let body: String
+    let authorization: String?
   }
 
   private var responses: [String: [StubResponse]]
@@ -34,7 +35,10 @@ actor StubTransport: ClientTransport {
     _ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String
   ) async throws -> (HTTPResponse, HTTPBody?) {
     let sentBody = if let body { try await String(collecting: body, upTo: 10_000) } else { "" }
-    sent.append(Sent(operationID: operationID, body: sentBody))
+    sent.append(
+      Sent(
+        operationID: operationID, body: sentBody,
+        authorization: request.headerFields[.authorization]))
 
     guard let response = responses[operationID]?.first else { throw NoResponseError() }
     if responses[operationID]!.count > 1 { responses[operationID]!.removeFirst() }
