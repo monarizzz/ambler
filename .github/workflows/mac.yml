@@ -4,6 +4,8 @@ on:
   pull_request:
     paths: &paths
       - "apps/mac/**"
+      # API を呼ぶコードの生成元
+      - "docs/server/openapi.json"
       - ".github/workflows/mac.yml"
       - ".github/actions/setup/**"
   push:
@@ -18,7 +20,7 @@ concurrency:
 permissions:
   contents: read
 
-# Mac アプリはライブラリを使わないため、node_modules を用意しない。
+# Mac アプリは npm のライブラリを使わないため、node_modules を用意しない。
 # pnpm は node_modules が無いとコマンドの前に自動で install するため、それも止める
 env:
   pnpm_config_verify_deps_before_run: "false"
