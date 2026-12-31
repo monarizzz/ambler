@@ -8,8 +8,7 @@ struct NotStartedContent: View {
 
   var body: some View {
     Text("こんにちは")
-    LabelSelect(labels: Label.samples, label: $label)
-      .fixedSize()
+    LabelSelect(label: $label)
     Button("はじめる") {
       onStart(label)
     }
@@ -20,4 +19,5 @@ struct NotStartedContent: View {
   VStack {
     NotStartedContent(onStart: { _ in })
   }
+  .environment(LabelViewModel(status: .loaded(Label.samples)))
 }

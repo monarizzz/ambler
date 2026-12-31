@@ -5,7 +5,7 @@ struct Label: Identifiable, Hashable {
 }
 
 extension Label {
-  /// API につなぐまで使用するモックデータ
+  /// プレビューで使うラベル
   static let samples = [
     Label(id: "1", name: "開発"),
     Label(id: "2", name: "勉強"),

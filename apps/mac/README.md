@@ -19,6 +19,8 @@ pnpm lint:mac
 pnpm format:mac
 ```
 
+ラベルは手元の API から取る。`pnpm dev:server` も起動しておく。
+
 Xcode で動かすときは `apps/mac/Ambler.xcodeproj` を開き、⌘R を押す。初めてビルドするときは、プラグイン `OpenAPIGenerator` を信頼するか聞かれるので、許可する。
 
 ## API を呼ぶコード

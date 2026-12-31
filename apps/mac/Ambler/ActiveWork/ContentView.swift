@@ -26,4 +26,5 @@ struct ContentView: View {
 #Preview {
   ContentView()
     .environment(ActiveWorkViewModel())
+    .environment(LabelViewModel(status: .loaded(Label.samples)))
 }
