@@ -1,6 +1,7 @@
 > ⚠️ 現在開発中です
 
 作業時間と状態を記録し、振り返りや再開に使う作業管理アプリケーションです。
+Web と Mac アプリ（開発中）から使えます。
 
 ## アーキテクチャ
 
@@ -26,11 +27,18 @@
 - **認証**: Cloudflare Access
 - **テスト**: Vitest
 
+### Mac アプリ（`apps/mac`・開発中）
+
+- **言語**: Swift
+- **UI**: SwiftUI
+- **テスト**: Swift Testing
+
 ## ドキュメント
 
 - 設計・要件: [docs/](docs/README.md)
 - Web のコマンド: [apps/web/README.md](apps/web/README.md)
 - API のコマンド: [apps/server/README.md](apps/server/README.md)
+- Mac アプリのコマンド: [apps/mac/README.md](apps/mac/README.md)
 
 ## セットアップ
 
@@ -47,6 +55,7 @@ pnpm install
 
 `dev` `build` `typecheck` `test` は web と server の両方を対象にする。
 片方だけ動かす場合は `:web` / `:server` を付ける（例: `pnpm dev:web`）。
+Mac アプリはどれにも含まれない。`:mac` を付けて動かす（[apps/mac/README.md](apps/mac/README.md)）。
 
 ```bash
 # 開発サーバー起動（web: http://localhost:3000、API: http://localhost:8787）

@@ -1,0 +1,49 @@
+name: mac
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/mac/**"
+      - ".github/workflows/mac.yml"
+      - ".github/actions/setup/**"
+  push:
+    branches: [main]
+    paths: *paths
+
+# 同一 PR に連続で push した場合、古い run を打ち切る
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Mac アプリはライブラリを使わないため、node_modules を用意しない。
+# pnpm は node_modules が無いとコマンドの前に自動で install するため、それも止める
+env:
+  pnpm_config_verify_deps_before_run: "false"
+
+jobs:
+  lint:
+    name: Lint
+    # Xcode 付属の swift-format を使うため、macOS で動かす
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      - run: pnpm lint:mac
+
+  # テストにもビルドが要るため、ジョブを分けず、同じビルドの出力を使い回す
+  test:
+    name: Build and test
+    # macOS 27 と Xcode 27 が入ったイメージ。macos-latest は macOS 26 のため使えない
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      - run: pnpm build:mac
+      - run: pnpm test:mac

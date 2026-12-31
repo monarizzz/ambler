@@ -39,6 +39,8 @@ importers:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
 
+  apps/mac: {}
+
   apps/server:
     dependencies:
       '@hono/zod-openapi':
