@@ -8,7 +8,8 @@
 apps/mac/
 ├── Ambler/
 │   ├── ActiveWork/   … 計測の画面・ViewModel・型・Repository
-│   └── Labels/       … ラベルの部品・ViewModel・型・Repository
+│   ├── Labels/       … ラベルの部品・ViewModel・型・Repository
+│   └── Login/        … ログインの操作・ViewModel・型・Repository・ブラウザからの受け取り
 ├── AmblerTests/
 └── APIClient/        … API を呼ぶコードのパッケージ
 ```
