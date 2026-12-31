@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 
 @testable import Ambler
@@ -60,6 +61,27 @@ struct LoginRepositoryTests {
 
     await #expect(throws: LoginError.unexpectedResponse) { try await repository.login() }
     #expect(!isOpened)
+  }
+
+  @Test("戻り先へのリクエストが分かれて届いても、受け取る", .timeLimit(.minutes(1)))
+  func receivesSplitRequest() async throws {
+    let server = try LoginCallbackServer()
+    defer { server.stop() }
+    let port = try #require(try await server.start().port)
+    let connection = NWConnection(
+      host: "127.0.0.1", port: .init(rawValue: UInt16(port))!, using: .tcp)
+    connection.start(queue: .main)
+    defer { connection.cancel() }
+
+    connection.send(content: Data("GET /callback?co".utf8), completion: .idempotent)
+    try await Task.sleep(for: .milliseconds(200))
+    connection.send(
+      content: Data("de=code-1&state=state-1 HTTP/1.1\r\n".utf8), completion: .idempotent)
+
+    for await url in server.callbacks {
+      #expect(url.query() == "code=code-1&state=state-1")
+      return
+    }
   }
 
   @Test("PKCE のハッシュが、RFC 7636 の例と同じになる")

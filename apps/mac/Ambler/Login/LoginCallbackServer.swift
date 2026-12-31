@@ -7,6 +7,8 @@ final class LoginCallbackServer {
   let callbacks: AsyncStream<URL>
   private let continuation: AsyncStream<URL>.Continuation
   private let listener: NWListener
+  /// 1 行目が終わらないまま送られ続けても、受け取るのをやめる長さ
+  private nonisolated static let maxRequestLength = 16_384
 
   init() throws {
     let parameters = NWParameters.tcp
@@ -19,6 +21,7 @@ final class LoginCallbackServer {
   /// 待ち受けを始め、ブラウザの戻り先にする URL を返す
   func start() async throws -> URL {
     listener.newConnectionHandler = { [continuation] connection in
+      connection.start(queue: .main)
       Self.receive(connection, continuation: continuation)
     }
     let (states, stateContinuation) = AsyncStream.makeStream(of: NWListener.State.self)
@@ -45,11 +48,21 @@ final class LoginCallbackServer {
   }
 
   private nonisolated static func receive(
-    _ connection: NWConnection, continuation: AsyncStream<URL>.Continuation
+    _ connection: NWConnection, received: Data = Data(),
+    continuation: AsyncStream<URL>.Continuation
   ) {
-    connection.start(queue: .main)
-    connection.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { data, _, _, _ in
-      let url = callbackURL(request: String(decoding: data ?? Data(), as: UTF8.self))
+    connection.receive(minimumIncompleteLength: 1, maximumLength: maxRequestLength) {
+      data, _, isComplete, error in
+      let received = received + (data ?? Data())
+      // リクエストは分かれて届くことがあるので、1 行目が揃うまで受け取る
+      let hasFirstLine = received.contains(UInt8(ascii: "\n"))
+      if !hasFirstLine, !isComplete, error == nil, received.count < maxRequestLength {
+        receive(connection, received: received, continuation: continuation)
+        return
+      }
+
+      let request = String(decoding: received, as: UTF8.self)
+      let url = hasFirstLine ? callbackURL(request: request) : nil
       let response =
         url == nil
         ? httpResponse(status: "404 Not Found", body: "Not Found")
