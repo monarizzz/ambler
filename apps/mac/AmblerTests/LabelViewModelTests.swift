@@ -4,10 +4,8 @@ import Testing
 
 struct LabelViewModelTests {
   private let okRepository = LabelRepository.stub(
-    status: .ok, body: #"[{"id": "1", "name": "開発", "color": "blue"}]"#)
-  private let failingRepository = LabelRepository.stub(
-    status: .unauthorized,
-    body: #"{"error": {"code": "UNAUTHORIZED", "message": "認証が必要です", "fields": {}}}"#)
+    StubResponse(status: .ok, body: #"[{"id": "1", "name": "開発", "color": "blue"}]"#))
+  private let failingRepository = LabelRepository.stub(.unauthorized)
 
   @Test("最初は読み込み中で、選べるラベルが無い")
   func isLoadingAtFirst() {

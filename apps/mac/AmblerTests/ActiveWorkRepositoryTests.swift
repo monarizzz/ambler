@@ -4,47 +4,86 @@ import Testing
 @testable import Ambler
 
 struct ActiveWorkRepositoryTests {
-  private let id = UUID(uuidString: "ABCDEF00-0000-4000-8000-000000000001")!
-  private let startedAt = Date(timeIntervalSince1970: 1_798_678_800.5)
+  private let activeWork = ActiveWork(
+    id: UUID(uuidString: "ABCDEF00-0000-4000-8000-000000000001")!,
+    startedAt: Date(timeIntervalSince1970: 1_798_678_800.5),
+    label: Label(id: "1", name: "開発")
+  )
+  private let endedAt = Date(timeIntervalSince1970: 1_798_682_400.5)
 
-  @Test("ID・開始時刻・ラベルを送る")
-  func sendsActiveWork() async throws {
-    let sentBodies = SentBodies()
-    let activeWork = ActiveWork(id: id, startedAt: startedAt, label: Label(id: "1", name: "開発"))
+  @Test("開始: ID・開始時刻・ラベルを送る")
+  func sendsStart() async throws {
+    let transport = StubTransport.activeWork()
 
-    try await ActiveWorkRepository.started(sentBodies: sentBodies).startActiveWork(activeWork)
+    try await ActiveWorkRepository.stub(transport).startActiveWork(activeWork)
 
-    let sent = try await sentJSON(sentBodies)
     #expect(
-      sent == [
+      try await sentJSON(transport) == [
         "id": "abcdef00-0000-4000-8000-000000000001",
         "started_at": "2026-12-31T01:00:00.500Z",
         "label_id": "1",
       ])
   }
 
-  @Test("ラベルが無ければ、ラベルを送らない")
-  func omitsLabel() async throws {
-    let sentBodies = SentBodies()
-    let activeWork = ActiveWork(id: id, startedAt: startedAt, label: nil)
+  @Test("開始: ラベルが無ければ、ラベルを送らない")
+  func omitsLabelOnStart() async throws {
+    let transport = StubTransport.activeWork()
+    var activeWork = activeWork
+    activeWork.label = nil
 
-    try await ActiveWorkRepository.started(sentBodies: sentBodies).startActiveWork(activeWork)
+    try await ActiveWorkRepository.stub(transport).startActiveWork(activeWork)
 
-    #expect(try await sentJSON(sentBodies)["label_id"] == nil)
+    #expect(try await sentJSON(transport)["label_id"] == nil)
   }
 
-  @Test("API が 401 を返すと、エラーになる")
-  func throwsOnUnauthorized() async {
-    let activeWork = ActiveWork(id: id, startedAt: startedAt, label: nil)
+  @Test("開始: API が 401 を返すと、エラーになる")
+  func throwsOnUnauthorizedStart() async {
+    let repository = ActiveWorkRepository.stub(.activeWork(start: [.unauthorized]))
 
     await #expect(throws: ActiveWorkRepositoryError.startFailed) {
-      try await ActiveWorkRepository.failing.startActiveWork(activeWork)
+      try await repository.startActiveWork(activeWork)
     }
   }
 
-  /// 送ったリクエストの中身を取り出す
-  private func sentJSON(_ sentBodies: SentBodies) async throws -> [String: String] {
-    let body = try #require(await sentBodies.values.first)
-    return try JSONDecoder().decode([String: String].self, from: Data(body.utf8))
+  @Test("終了: 一言・時刻・ラベルを送る")
+  func sendsFinish() async throws {
+    let transport = StubTransport.activeWork()
+
+    try await ActiveWorkRepository.stub(transport)
+      .finishActiveWork(activeWork, endedAt: endedAt, title: "設計")
+
+    #expect(
+      try await sentJSON(transport) == [
+        "title": "設計",
+        "started_at": "2026-12-31T01:00:00.500Z",
+        "ended_at": "2026-12-31T02:00:00.500Z",
+        "label_id": "1",
+      ])
+  }
+
+  @Test("終了: 開始が届いていなければ、開始を送ってから終了を送り直す")
+  func sendsStartWhenNotFound() async throws {
+    let transport = StubTransport.activeWork(finish: [.notFound, .finished])
+
+    try await ActiveWorkRepository.stub(transport)
+      .finishActiveWork(activeWork, endedAt: endedAt, title: nil)
+
+    let operationIDs = await transport.sent.map(\.operationID)
+    #expect(operationIDs == ["finishActiveWork", "startActiveWork", "finishActiveWork"])
+  }
+
+  @Test("終了: API が 401 を返すと、エラーになる")
+  func throwsOnUnauthorizedFinish() async {
+    let repository = ActiveWorkRepository.stub(.activeWork(finish: [.unauthorized]))
+
+    await #expect(throws: ActiveWorkRepositoryError.finishFailed) {
+      try await repository.finishActiveWork(activeWork, endedAt: endedAt, title: nil)
+    }
+  }
+
+  /// 最初に送ったリクエストの中身を取り出す
+  private func sentJSON(_ transport: StubTransport) async throws -> [String: String] {
+    let sent = try #require(await transport.sent.first)
+    return try JSONDecoder().decode([String: String].self, from: Data(sent.body.utf8))
   }
 }
