@@ -19,4 +19,11 @@ pnpm lint:mac
 pnpm format:mac
 ```
 
-Xcode で動かすときは `apps/mac/Ambler.xcodeproj` を開き、⌘R を押す。
+Xcode で動かすときは `apps/mac/Ambler.xcodeproj` を開き、⌘R を押す。初めてビルドするときは、プラグイン `OpenAPIGenerator` を信頼するか聞かれるので、許可する。
+
+## API を呼ぶコード
+
+`docs/server/openapi.json` から、`swift-openapi-generator` がビルドのたびに生成する。生成したコードはコミットしない。
+
+- 生成の設定は `APIClient` パッケージにある。使うファイルで `import APIClient` と書く
+- API を変えたら `pnpm openapi:server` で `openapi.json` を更新し、もう一度ビルドする

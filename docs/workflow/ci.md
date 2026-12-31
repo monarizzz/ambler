@@ -10,13 +10,13 @@ GitHub Actions のワークフローと、それぞれが動く条件・やる�
 | `web` | Type check（`pnpm typecheck:web`） | `apps/web/**`・`apps/server/**`・共通ファイル |
 | `storybook` | Storybook test（`pnpm test:storybook`） | `apps/web/**`・共通ファイル |
 | `server` | Type check（`pnpm typecheck:server`）・Test（`pnpm test:server`） | `apps/server/**`・共通ファイル |
-| `mac` | Lint（`pnpm lint:mac`）・Build and test（`pnpm build:mac`・`pnpm test:mac`） | `apps/mac/**`・`.github/actions/setup/**`・`mac` のワークフロー自身 |
+| `mac` | Lint（`pnpm lint:mac`）・Build and test（`pnpm build:mac`・`pnpm test:mac`） | `apps/mac/**`・`docs/server/openapi.json`・`.github/actions/setup/**`・`mac` のワークフロー自身 |
 | `Claude Code` | `@claude` への応答 | Issue の本文・タイトル、Issue・PR のコメント、PR のレビューに `@claude` があるとき |
 
 - 共通ファイルは `package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`・`.github/actions/setup/**` と、そのワークフロー自身
 - `web` は server の型（`AppType` など）を参照するため、server の変更でも型チェックする
 - `mac` は macOS 27 と Xcode 27 が入った `xcode-27` で動く。ほかは `ubuntu-latest`
-- `mac` はライブラリを使わないため、`package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml` の変更では動かない
+- `mac` は npm のライブラリを使わないため、`package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml` の変更では動かない
 - `repo`・`web`・`storybook`・`server`・`mac` は PR と main への push で動く。`mac` 以外は、main で作ったキャッシュしか PR から読めないため
 - main に必須チェックは無い。動かなかったワークフローがあっても、PR のマージは止まらない
 
@@ -26,7 +26,7 @@ GitHub Actions のワークフローと、それぞれが動く条件・やる�
 - 権限は `contents: read` のみ
 - pnpm・Node.js の準備と依存の用意は [.github/actions/setup](../../.github/actions/setup/action.yml) にまとめ、各ジョブがそれを呼ぶ
 - `mac` 以外の各ジョブが `node_modules`（ルートと `apps/*`）を自分でキャッシュする。キーは `pnpm-lock.yaml` のハッシュで、ヒットしたときは `pnpm install` を飛ばす。pnpm の store はキャッシュしない
-- `mac` はライブラリを使わないため、`node_modules` を用意しない（setup の `install: "false"`）。Xcode のビルド結果もキャッシュしない。今のコードの量では、縮む時間より復元と保存の時間のほうが長くなりそうなため
+- `mac` は npm のライブラリを使わないため、`node_modules` を用意しない（setup の `install: "false"`）。Xcode のビルド結果もキャッシュしない。今のコードの量では、縮む時間より復元と保存の時間のほうが長くなりそうなため
 - install 専用の前段ジョブは置かず、ジョブ間に依存関係を作らない
 - `storybook` は Playwright のブラウザ本体（`~/.cache/ms-playwright`）も別にキャッシュする
 
