@@ -7,7 +7,7 @@
 ```
 apps/mac/
 ├── Ambler/
-│   ├── ActiveWork/   … 計測の画面・ViewModel・型
+│   ├── ActiveWork/   … 計測の画面・ViewModel・型・Repository
 │   └── Labels/       … ラベルの部品・ViewModel・型・Repository
 ├── AmblerTests/
 └── APIClient/        … API を呼ぶコードのパッケージ

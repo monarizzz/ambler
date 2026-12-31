@@ -1,3 +1,4 @@
+import APIClient
 import Foundation
 
 /// 計測の状態。ウィンドウとメニューバーで同じものを使うため、画面の外に 1 つだけ置く
@@ -13,9 +14,26 @@ final class ActiveWorkViewModel {
   }
 
   private(set) var status: Status = .notStarted
+  /// 今の計測の開始を API に送れなかったか
+  private(set) var isStartFailed = false
+  private let repository: ActiveWorkRepository
 
-  func start(label: Label?) {
-    status = .doing(ActiveWork(startedAt: Date(), label: label))
+  init(repository: ActiveWorkRepository = ActiveWorkRepository(client: Client.local)) {
+    self.repository = repository
+  }
+
+  /// 計測を始めて、API に送る。待たせないように先に計測中にし、送れなくても計測は続ける
+  func start(label: Label?) async {
+    let activeWork = ActiveWork(id: UUID(), startedAt: Date(), label: label)
+    status = .doing(activeWork)
+    isStartFailed = false
+
+    do {
+      try await repository.startActiveWork(activeWork)
+    } catch {
+      // 送っている間に次の計測を始めていたら、前の計測の失敗は出さない
+      if currentId == activeWork.id { isStartFailed = true }
+    }
   }
 
   /// 計測を止める。計測中でなければ何もしない
@@ -48,5 +66,13 @@ final class ActiveWorkViewModel {
   func submit() {
     guard case .stopped = status else { return }
     status = .notStarted
+  }
+
+  /// 計測中か、止めて入力している計測の ID
+  private var currentId: UUID? {
+    switch status {
+    case .notStarted: nil
+    case .doing(let activeWork), .stopped(let activeWork, _): activeWork.id
+    }
   }
 }

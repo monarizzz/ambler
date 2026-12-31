@@ -9,17 +9,17 @@ struct ActiveWorkViewModelTests {
 
   @Test("最初は、計測前になっている")
   func isNotStartedAtFirst() {
-    let viewModel = ActiveWorkViewModel()
+    let viewModel = ActiveWorkViewModel(repository: .started())
 
     #expect(viewModel.status == .notStarted)
   }
 
   @Test("始めると、そのときの時刻を開始時刻にして計測中になる")
-  func startsWithCurrentTime() throws {
-    let viewModel = ActiveWorkViewModel()
+  func startsWithCurrentTime() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
 
     let before = Date()
-    viewModel.start(label: nil)
+    await viewModel.start(label: nil)
     let after = Date()
 
     let activeWork = try #require(doingActiveWork(viewModel))
@@ -27,29 +27,29 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("ラベルを選んで始めると、計測中の記録にそのラベルが付く")
-  func setsLabelOnStart() throws {
-    let viewModel = ActiveWorkViewModel()
+  func setsLabelOnStart() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
 
-    viewModel.start(label: label)
+    await viewModel.start(label: label)
 
     let activeWork = try #require(doingActiveWork(viewModel))
     #expect(activeWork.label == label)
   }
 
   @Test("ラベルを選ばずに始めると、計測中の記録にラベルが付かない")
-  func hasNoLabelWhenStartedWithoutLabel() throws {
-    let viewModel = ActiveWorkViewModel()
+  func hasNoLabelWhenStartedWithoutLabel() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
 
-    viewModel.start(label: nil)
+    await viewModel.start(label: nil)
 
     let activeWork = try #require(doingActiveWork(viewModel))
     #expect(activeWork.label == nil)
   }
 
   @Test("止めると、計測中の記録を残したまま、そのときの時刻が終了時刻になる")
-  func keepsActiveWorkAndSetsEndedAtOnStop() throws {
-    let viewModel = ActiveWorkViewModel()
-    viewModel.start(label: label)
+  func keepsActiveWorkAndSetsEndedAtOnStop() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    await viewModel.start(label: label)
     let activeWork = try #require(doingActiveWork(viewModel))
 
     let before = Date()
@@ -66,7 +66,7 @@ struct ActiveWorkViewModelTests {
 
   @Test("計測前に止めても、計測前のまま変わらない")
   func ignoresStopBeforeStart() {
-    let viewModel = ActiveWorkViewModel()
+    let viewModel = ActiveWorkViewModel(repository: .started())
 
     viewModel.stop()
 
@@ -74,9 +74,9 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("入力を終えると、計測前に戻る")
-  func returnsToNotStartedOnSubmit() {
-    let viewModel = ActiveWorkViewModel()
-    viewModel.start(label: label)
+  func returnsToNotStartedOnSubmit() async {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    await viewModel.start(label: label)
     viewModel.stop()
 
     viewModel.submit()
@@ -85,9 +85,9 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("計測中に入力を終えようとしても、計測中のまま変わらない")
-  func ignoresSubmitWhileDoing() {
-    let viewModel = ActiveWorkViewModel()
-    viewModel.start(label: label)
+  func ignoresSubmitWhileDoing() async {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    await viewModel.start(label: label)
     let status = viewModel.status
 
     viewModel.submit()
@@ -96,21 +96,21 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("止めたあとに開始時刻を直すと、開始時刻だけが変わる")
-  func updatesStartedAt() throws {
-    let viewModel = ActiveWorkViewModel()
-    let (activeWork, endedAt) = try stop(viewModel)
+  func updatesStartedAt() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    let (activeWork, endedAt) = try await stop(viewModel)
     let startedAt = activeWork.startedAt.addingTimeInterval(-600)
 
     viewModel.updateStartedAt(startedAt)
 
-    let expected = ActiveWork(startedAt: startedAt, label: label)
+    let expected = ActiveWork(id: activeWork.id, startedAt: startedAt, label: label)
     #expect(viewModel.status == .stopped(expected, endedAt: endedAt))
   }
 
   @Test("止めたあとに終了時刻を直すと、終了時刻だけが変わる")
-  func updatesEndedAt() throws {
-    let viewModel = ActiveWorkViewModel()
-    let (activeWork, endedAt) = try stop(viewModel)
+  func updatesEndedAt() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    let (activeWork, endedAt) = try await stop(viewModel)
     let newEndedAt = endedAt.addingTimeInterval(600)
 
     viewModel.updateEndedAt(newEndedAt)
@@ -119,20 +119,20 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("止めたあとにラベルを直すと、ラベルだけが変わる", arguments: [Label(id: "2", name: "勉強"), nil])
-  func updatesLabel(newLabel: Label?) throws {
-    let viewModel = ActiveWorkViewModel()
-    let (activeWork, endedAt) = try stop(viewModel)
+  func updatesLabel(newLabel: Label?) async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    let (activeWork, endedAt) = try await stop(viewModel)
 
     viewModel.updateLabel(newLabel)
 
-    let expected = ActiveWork(startedAt: activeWork.startedAt, label: newLabel)
+    let expected = ActiveWork(id: activeWork.id, startedAt: activeWork.startedAt, label: newLabel)
     #expect(viewModel.status == .stopped(expected, endedAt: endedAt))
   }
 
   @Test("開始時刻を終了時刻より後にしようとしても、変わらない")
-  func ignoresStartedAtAfterEndedAt() throws {
-    let viewModel = ActiveWorkViewModel()
-    let (activeWork, endedAt) = try stop(viewModel)
+  func ignoresStartedAtAfterEndedAt() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    let (activeWork, endedAt) = try await stop(viewModel)
 
     viewModel.updateStartedAt(endedAt.addingTimeInterval(1))
 
@@ -140,9 +140,9 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("終了時刻を開始時刻より前にしようとしても、変わらない")
-  func ignoresEndedAtBeforeStartedAt() throws {
-    let viewModel = ActiveWorkViewModel()
-    let (activeWork, endedAt) = try stop(viewModel)
+  func ignoresEndedAtBeforeStartedAt() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    let (activeWork, endedAt) = try await stop(viewModel)
 
     viewModel.updateEndedAt(activeWork.startedAt.addingTimeInterval(-1))
 
@@ -150,9 +150,9 @@ struct ActiveWorkViewModelTests {
   }
 
   @Test("計測中に時刻とラベルを直そうとしても、変わらない")
-  func ignoresUpdatesWhileDoing() {
-    let viewModel = ActiveWorkViewModel()
-    viewModel.start(label: label)
+  func ignoresUpdatesWhileDoing() async {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+    await viewModel.start(label: label)
     let status = viewModel.status
 
     viewModel.updateStartedAt(.distantPast)
@@ -162,9 +162,28 @@ struct ActiveWorkViewModelTests {
     #expect(viewModel.status == status)
   }
 
+  @Test("始めた計測を送れると、失敗にならない")
+  func isNotFailedWhenSent() async {
+    let viewModel = ActiveWorkViewModel(repository: .started())
+
+    await viewModel.start(label: label)
+
+    #expect(!viewModel.isStartFailed)
+  }
+
+  @Test("始めた計測を送れなくても、計測は続き、失敗したことが分かる")
+  func keepsDoingWhenNotSent() async {
+    let viewModel = ActiveWorkViewModel(repository: .failing)
+
+    await viewModel.start(label: label)
+
+    #expect(doingActiveWork(viewModel)?.label == label)
+    #expect(viewModel.isStartFailed)
+  }
+
   /// ラベルを付けて始めてから止め、止めた記録と終了時刻を返す
-  private func stop(_ viewModel: ActiveWorkViewModel) throws -> (ActiveWork, endedAt: Date) {
-    viewModel.start(label: label)
+  private func stop(_ viewModel: ActiveWorkViewModel) async throws -> (ActiveWork, endedAt: Date) {
+    await viewModel.start(label: label)
     let activeWork = try #require(doingActiveWork(viewModel))
     viewModel.stop()
     guard case .stopped(_, let endedAt) = viewModel.status else {

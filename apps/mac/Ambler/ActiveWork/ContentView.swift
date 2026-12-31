@@ -7,9 +7,13 @@ struct ContentView: View {
     VStack {
       switch viewModel.status {
       case .notStarted:
-        NotStartedContent(onStart: viewModel.start)
+        NotStartedContent(onStart: { label in Task { await viewModel.start(label: label) } })
       case .doing(let activeWork):
-        DoingContent(activeWork: activeWork, onStop: viewModel.stop)
+        DoingContent(
+          activeWork: activeWork,
+          isStartFailed: viewModel.isStartFailed,
+          onStop: viewModel.stop
+        )
       case .stopped(let activeWork, let endedAt):
         StoppedContent(
           startedAt: Binding(get: { activeWork.startedAt }, set: viewModel.updateStartedAt),
