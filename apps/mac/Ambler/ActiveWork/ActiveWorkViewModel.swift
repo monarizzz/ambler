@@ -24,6 +24,26 @@ final class ActiveWorkViewModel {
     status = .stopped(activeWork, endedAt: Date())
   }
 
+  /// 開始時刻を直す。計測を止めていないときと、終了時刻より後にしようとしたときは何もしない
+  func updateStartedAt(_ startedAt: Date) {
+    guard case .stopped(var activeWork, let endedAt) = status, startedAt <= endedAt else { return }
+    activeWork.startedAt = startedAt
+    status = .stopped(activeWork, endedAt: endedAt)
+  }
+
+  /// 終了時刻を直す。計測を止めていないときと、開始時刻より前にしようとしたときは何もしない
+  func updateEndedAt(_ endedAt: Date) {
+    guard case .stopped(let activeWork, _) = status, activeWork.startedAt <= endedAt else { return }
+    status = .stopped(activeWork, endedAt: endedAt)
+  }
+
+  /// ラベルを直す。計測を止めていなければ何もしない
+  func updateLabel(_ label: Label?) {
+    guard case .stopped(var activeWork, let endedAt) = status else { return }
+    activeWork.label = label
+    status = .stopped(activeWork, endedAt: endedAt)
+  }
+
   /// 入力を終えて計測前に戻す。計測を止めていなければ何もしない
   func submit() {
     guard case .stopped = status else { return }
