@@ -47,5 +47,18 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install: "false"
+      # Xcode の版が変わると前のビルド結果は使えないため、キーに入れる
+      - id: xcode
+        run: echo "version=$(xcodebuild -version | tr -d '\n' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      # 生成ツールとライブラリを、毎回取得してビルドし直さないようにする。
+      # アプリのコードは checkout で更新日時が変わるため、復元しても毎回ビルドし直される
+      - uses: actions/cache@v6
+        with:
+          path: |
+            apps/mac/.build
+            !apps/mac/.build/Index.noindex
+            !apps/mac/.build/Logs
+          key: mac-build-${{ steps.xcode.outputs.version }}-${{ hashFiles('apps/mac/Ambler.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/mac/APIClient/**', 'docs/server/openapi.json') }}
+          restore-keys: mac-build-${{ steps.xcode.outputs.version }}-
       - run: pnpm build:mac
       - run: pnpm test:mac
