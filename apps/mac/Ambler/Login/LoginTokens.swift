@@ -1,7 +1,7 @@
 import Foundation
 
 /// ログインで受け取るトークン
-struct LoginTokens: Equatable {
+struct LoginTokens: Codable, Equatable {
   /// ログインのたびに Access に登録するアプリの ID。トークンの更新にも同じものが要る
   let clientId: String
   let accessToken: String
