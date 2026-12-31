@@ -13,6 +13,7 @@ struct AmblerApp: App {
         .environment(activeWorkViewModel)
         .environment(labelViewModel)
         .task { await labelViewModel.load() }
+        .task { loginViewModel.loadSavedTokens() }
         .alert(
           "ログインできませんでした",
           isPresented: Binding(

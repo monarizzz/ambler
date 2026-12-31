@@ -7,21 +7,30 @@ final class LoginViewModel {
   enum Status: Equatable {
     case loggedOut
     case loggingIn
-    /// ログイン済み。トークンはまだ保存しないため、アプリを終了すると失われる
+    /// ログイン済み。トークンの期限は切れていることがある
     case loggedIn(LoginTokens)
     case failed
   }
 
   private(set) var status: Status = .loggedOut
   private let getTokens: () async throws -> LoginTokens
+  private let tokensRepository: LoginTokensRepository
   private var task: Task<Void, Never>?
 
   init(
     getTokens: @escaping () async throws -> LoginTokens = LoginRepository(
       openURL: { NSWorkspace.shared.open($0) }
-    ).login
+    ).login,
+    tokensRepository: LoginTokensRepository = LoginTokensRepository()
   ) {
     self.getTokens = getTokens
+    self.tokensRepository = tokensRepository
+  }
+
+  /// 保存したトークンがあれば、ログイン済みにする
+  func loadSavedTokens() {
+    guard status == .loggedOut, let tokens = tokensRepository.getTokens() else { return }
+    status = .loggedIn(tokens)
   }
 
   /// ブラウザでのログインを始める。途中でもう一度呼ぶと、前のログインをやめて始め直す
@@ -32,6 +41,7 @@ final class LoginViewModel {
       do {
         let tokens = try await getTokens()
         guard !Task.isCancelled else { return }
+        try tokensRepository.save(tokens)
         status = .loggedIn(tokens)
       } catch {
         guard !Task.isCancelled else { return }
