@@ -19,7 +19,9 @@ struct ContentView: View {
           startedAt: Binding(get: { activeWork.startedAt }, set: viewModel.updateStartedAt),
           endedAt: Binding(get: { endedAt }, set: viewModel.updateEndedAt),
           label: Binding(get: { activeWork.label }, set: viewModel.updateLabel),
-          onSubmit: viewModel.submit
+          isSubmitting: viewModel.isSubmitting,
+          isSubmitFailed: viewModel.isSubmitFailed,
+          onSubmit: { title in Task { await viewModel.submit(title: title) } }
         )
       }
     }
