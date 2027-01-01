@@ -1,9 +1,23 @@
 import APIClient
 import Foundation
 
-/// 計測を API に送る
+/// 計測中の記録を API から取り、計測を API に送る
 struct ActiveWorkRepository {
   let client: any APIProtocol
+
+  /// 計測中の記録を取る。いくつかあれば、開始が最も新しいものを返す。無ければ nil
+  func getActiveWork() async throws -> ActiveWork? {
+    // API は、開始が新しい順に返す
+    guard let activeWork = try await client.listActiveWorks().ok.body.json.first else { return nil }
+    guard let id = UUID(uuidString: activeWork.id) else {
+      throw ActiveWorkRepositoryError.invalidId
+    }
+    return ActiveWork(
+      id: id,
+      startedAt: activeWork.startedAt,
+      label: activeWork.label.map { Label(id: $0.id, name: $0.name) }
+    )
+  }
 
   /// 計測の開始を送る
   func startActiveWork(_ activeWork: ActiveWork) async throws {
@@ -61,6 +75,7 @@ struct ActiveWorkRepository {
 }
 
 enum ActiveWorkRepositoryError: Error {
+  case invalidId
   case startFailed
   case finishFailed
 }

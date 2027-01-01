@@ -11,6 +11,43 @@ struct ActiveWorkRepositoryTests {
   )
   private let endedAt = Date(timeIntervalSince1970: 1_798_682_400.5)
 
+  @Test("取得: 計測中の記録がいくつかあれば、開始が最も新しいものを返す")
+  func getsLatestActiveWork() async throws {
+    let activeWork = try await ActiveWorkRepository.stub().getActiveWork()
+
+    #expect(
+      activeWork
+        == ActiveWork(
+          id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!,
+          startedAt: Date(timeIntervalSince1970: 1_798_678_800.5),
+          label: Label(id: "1", name: "開発")
+        ))
+  }
+
+  @Test("取得: ラベルの無い計測中の記録は、ラベルなしで返す")
+  func getsActiveWorkWithoutLabel() async throws {
+    let response = StubResponse(
+      status: .ok,
+      body: """
+        [{
+          "id": "00000000-0000-4000-8000-000000000001", "started_at": "2026-12-31T01:00:00.500Z",
+          "label": null
+        }]
+        """)
+
+    let activeWork = try await ActiveWorkRepository.stub(.activeWork(list: [response]))
+      .getActiveWork()
+
+    #expect(try #require(activeWork).label == nil)
+  }
+
+  @Test("取得: 計測中の記録が無ければ、nil を返す")
+  func getsNilWithoutActiveWorks() async throws {
+    let repository = ActiveWorkRepository.stub(.activeWork(list: [.noActiveWorks]))
+
+    #expect(try await repository.getActiveWork() == nil)
+  }
+
   @Test("開始: ID・開始時刻・ラベルを送る")
   func sendsStart() async throws {
     let transport = StubTransport.activeWork()

@@ -27,8 +27,32 @@ actor StubTransport: ClientTransport {
   private var responses: [String: [StubResponse]]
   private(set) var sent: [Sent] = []
 
+  /// 応答を止めておく API の名前
+  private var heldOperationID: String?
+  /// 止めている応答
+  private var heldResponse: CheckedContinuation<Void, Never>?
+  /// 応答が止まるのを待っている処理
+  private var heldWaiter: CheckedContinuation<Void, Never>?
+
   init(_ responses: [String: [StubResponse]]) {
     self.responses = responses
+  }
+
+  /// この API の次の応答を、`release` を呼ぶまで止める
+  func hold(_ operationID: String) {
+    heldOperationID = operationID
+  }
+
+  /// `hold` で指定した API が呼ばれ、応答が止まるまで待つ
+  func waitUntilHeld() async {
+    guard heldResponse == nil else { return }
+    await withCheckedContinuation { heldWaiter = $0 }
+  }
+
+  /// 止めていた応答を返す
+  func release() {
+    heldResponse?.resume()
+    heldResponse = nil
   }
 
   func send(
@@ -39,6 +63,15 @@ actor StubTransport: ClientTransport {
       Sent(
         operationID: operationID, body: sentBody,
         authorization: request.headerFields[.authorization]))
+
+    if operationID == heldOperationID {
+      heldOperationID = nil
+      await withCheckedContinuation {
+        heldResponse = $0
+        heldWaiter?.resume()
+        heldWaiter = nil
+      }
+    }
 
     guard let response = responses[operationID]?.first else { throw NoResponseError() }
     if responses[operationID]!.count > 1 { responses[operationID]!.removeFirst() }
@@ -66,6 +99,24 @@ extension LabelRepository {
 }
 
 nonisolated extension StubResponse {
+  /// 計測中の記録が 2 件。開始が新しい順
+  static let activeWorks = StubResponse(
+    status: .ok,
+    body: """
+      [
+        {
+          "id": "00000000-0000-4000-8000-000000000002", "started_at": "2026-12-31T01:00:00.500Z",
+          "label": {"id": "1", "name": "開発", "color": "blue"}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001", "started_at": "2026-12-31T00:00:00.500Z",
+          "label": null
+        }
+      ]
+      """)
+
+  static let noActiveWorks = StubResponse(status: .ok, body: "[]")
+
   static let started = StubResponse(
     status: .created,
     body: """
@@ -94,11 +145,14 @@ nonisolated extension StubResponse {
 }
 
 nonisolated extension StubTransport {
-  /// 計測の開始と終了に、決めた応答を返す
+  /// 計測中の一覧・開始・終了に、決めた応答を返す
   static func activeWork(
-    start: [StubResponse] = [.started], finish: [StubResponse] = [.finished]
+    list: [StubResponse] = [.activeWorks], start: [StubResponse] = [.started],
+    finish: [StubResponse] = [.finished]
   ) -> StubTransport {
-    StubTransport(["startActiveWork": start, "finishActiveWork": finish])
+    StubTransport([
+      "listActiveWorks": list, "startActiveWork": start, "finishActiveWork": finish,
+    ])
   }
 }
 

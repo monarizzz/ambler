@@ -2,7 +2,9 @@ import SwiftUI
 
 /// 計測前画面
 struct NotStartedContent: View {
+  let isResumeFailed: Bool
   let onStart: (Label?) -> Void
+  let onResume: () -> Void
 
   @State private var label: Label?
 
@@ -12,12 +14,31 @@ struct NotStartedContent: View {
     Button("はじめる") {
       onStart(label)
     }
+    // 出たときに上の部品が動かないように、場所はいつも空けておく
+    HStack {
+      Text("計測中の記録があるか確認できませんでした")
+        .foregroundStyle(.secondary)
+      Button("読み込み直す") {
+        onResume()
+      }
+      .buttonStyle(.link)
+    }
+    .opacity(isResumeFailed ? 1 : 0)
+    .disabled(!isResumeFailed)
+    .accessibilityHidden(!isResumeFailed)
   }
 }
 
-#Preview {
+#Preview("確認できた") {
   VStack {
-    NotStartedContent(onStart: { _ in })
+    NotStartedContent(isResumeFailed: false, onStart: { _ in }, onResume: {})
+  }
+  .environment(LabelViewModel(status: .loaded(Label.samples)))
+}
+
+#Preview("確認できなかった") {
+  VStack {
+    NotStartedContent(isResumeFailed: true, onStart: { _ in }, onResume: {})
   }
   .environment(LabelViewModel(status: .loaded(Label.samples)))
 }

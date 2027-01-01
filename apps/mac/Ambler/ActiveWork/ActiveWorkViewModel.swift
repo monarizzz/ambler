@@ -14,6 +14,8 @@ final class ActiveWorkViewModel {
   }
 
   private(set) var status: Status = .notStarted
+  /// 計測中の記録があるかを確かめられなかったか
+  private(set) var isResumeFailed = false
   /// 今の計測の開始を API に送れなかったか
   private(set) var isStartFailed = false
   /// 入力した内容を送っている途中か
@@ -26,11 +28,28 @@ final class ActiveWorkViewModel {
     self.repository = repository
   }
 
+  /// API に計測中の記録があれば、その続きから計測中にする。計測前でなければ何もしない
+  func resume() async {
+    guard status == .notStarted else { return }
+    isResumeFailed = false
+
+    do {
+      let activeWork = try await repository.getActiveWork()
+      // 確かめている間に始めていたら、始めた計測を優先する
+      guard status == .notStarted, let activeWork else { return }
+      status = .doing(activeWork)
+      isStartFailed = false
+    } catch {
+      if status == .notStarted { isResumeFailed = true }
+    }
+  }
+
   /// 計測を始めて、API に送る。待たせないように先に計測中にし、送れなくても計測は続ける
   func start(label: Label?) async {
     let activeWork = ActiveWork(id: UUID(), startedAt: Date(), label: label)
     status = .doing(activeWork)
     isStartFailed = false
+    isResumeFailed = false
 
     do {
       try await repository.startActiveWork(activeWork)
