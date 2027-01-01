@@ -24,13 +24,46 @@ Cloudflare Access の Managed OAuth（ベータ）を使う。普段のブラウ
 
 - トークンはキーチェーンに保存する。ウィジェットとの共有は、ウィジェットを作るとき（#595）に試す
   - 今の簡易な署名（証明書なし）では、ビルドし直すと別のアプリと見なされ、前に保存したトークンを読めない。そのときは未ログインとして扱う
-- アクセストークンが切れたら、アプリがリフレッシュトークンで更新する。リフレッシュトークンも新しくなるので、毎回保存し直す
-- 更新に失敗したら、ログインが切れた状態にし、ブラウザでのログインからやり直す
+- アクセストークンの期限は Access の設定で決める（[ログインの期限](../workflow/deploy.md#ログインの期限)）。アプリではトークンを更新せず、切れたらブラウザでのログインからやり直す。期限の管理を Web と同じ場所にそろえ、更新のコードを持たないため
+
+### 通信の流れ
+
+```mermaid
+sequenceDiagram
+  participant App as Mac アプリ
+  participant Browser as ブラウザ
+  participant Access as Cloudflare Access
+  participant API
+
+  Note over App,Access: ログイン
+  App->>Browser: ログイン画面を開く
+  Browser->>Access: Google でログイン
+  Access-->>Browser: 認可コード
+  Browser-->>App: 認可コード（127.0.0.1 に戻る）
+  App->>Access: 認可コード
+  Access-->>App: アクセストークン
+  Note over App: キーチェーンに保存
+
+  Note over App,API: API を呼ぶ
+  App->>Access: アクセストークンを付けて呼ぶ
+  Access->>API: 正しければ通す
+  API-->>App: 応答
+
+  Note over App,Access: 期限が切れたあと
+  App->>Access: アクセストークンを付けて呼ぶ
+  Access-->>App: 401（API には届かない）
+  Note over App: ログインからやり直す
+```
+
+- アクセストークン: ログイン済みであることを示す文字列。API を呼ぶたびに付ける
+- 認可コード: ログインできたことを示す、1 回だけ使える値。アクセストークンに交換する
+
+### 確かめたこと
 
 stg で確かめたこと（2026-12-28、Swift の確認用アプリと Chrome）:
 
 - API のコードを変えずに、`Authorization: Bearer <トークン>` で呼べる
-- アクセストークンはオペークトークンで、期限は 15 分
+- アクセストークンはオペークトークンで、期限の初期値は 15 分
 - ブラウザを開かずにトークンを更新できる。リフレッシュトークンは、更新のたびに新しいものに変わる
 - トークンを無効にすると、API は 401 を返す
 - ログイン後の戻り先
