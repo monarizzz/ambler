@@ -60,7 +60,9 @@ pnpm install
 git config core.hooksPath .githooks
 ```
 
-- 結果: `.git/codex-review/<ブランチ名>.md`。終わると Mac の通知が出る
+- 結果: PR のコメントに毎回残る。手元の `.git/codex-review/<ブランチ名>/` にも残る。終わると Mac の通知が出る
+  - PR を作る前に push した分は、10 分以内に PR を作るか、次に push したときに投稿する
+- 指摘が妥当かは人が判断する
 - 対象外: `main`・`release` への push
 - 1 回だけ飛ばす: `git push --no-verify`
 - やめる: `git config --unset core.hooksPath`
