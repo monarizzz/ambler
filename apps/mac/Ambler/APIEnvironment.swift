@@ -39,6 +39,6 @@ extension Client {
     apiURL: APIEnvironment.current.url,
     getAccessToken: {
       guard await APIEnvironment.current.isLoginRequired else { return nil }
-      return await LoginTokensRepository().getTokens()?.accessToken
+      return try await AccessTokenRepository.current.getAccessToken()
     })
 }

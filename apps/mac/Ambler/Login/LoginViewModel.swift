@@ -1,4 +1,3 @@
-import AppKit
 import Observation
 
 /// ログインの状態
@@ -18,10 +17,7 @@ final class LoginViewModel {
   private var task: Task<Void, Never>?
 
   init(
-    getTokens: @escaping () async throws -> LoginTokens = LoginRepository(
-      resource: APIEnvironment.current.url.appending(path: "api").absoluteString,
-      openURL: { NSWorkspace.shared.open($0) }
-    ).login,
+    getTokens: @escaping () async throws -> LoginTokens = LoginRepository.current.login,
     tokensRepository: LoginTokensRepository = LoginTokensRepository()
   ) {
     self.getTokens = getTokens

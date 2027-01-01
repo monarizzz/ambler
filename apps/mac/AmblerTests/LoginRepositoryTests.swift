@@ -31,6 +31,31 @@ struct LoginRepositoryTests {
     #expect(PKCE(verifier: form["code_verifier"] ?? "").challenge == opened["code_challenge"])
   }
 
+  @Test("リフレッシュトークンを送ると、ブラウザを開かずに新しいトークンを受け取る")
+  func refreshesTokens() async throws {
+    let access = StubAccess()
+    var isOpened = false
+    let repository = LoginRepository(
+      resource: "https://work-stg.monelog.me/api", openURL: { _ in isOpened = true },
+      send: access.send)
+
+    let tokens = try await repository.refresh(
+      LoginTokens(
+        clientId: "client-0", accessToken: "access-0", refreshToken: "refresh-0",
+        expiresAt: Date()))
+
+    #expect(tokens.clientId == "client-0")
+    #expect(tokens.accessToken == "access-1")
+    #expect(tokens.refreshToken == "refresh-1")
+    #expect(abs(tokens.expiresAt.timeIntervalSinceNow - 900) < 10)
+    #expect(!isOpened)
+    #expect(
+      access.tokenForm == [
+        "grant_type": "refresh_token", "refresh_token": "refresh-0", "client_id": "client-0",
+        "resource": "https://work-stg.monelog.me/api",
+      ])
+  }
+
   @Test("ブラウザでログインをやめると、エラーになる")
   func throwsWhenDenied() async {
     let repository = LoginRepository(

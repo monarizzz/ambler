@@ -1,7 +1,12 @@
-import Foundation
+import AppKit
 
-/// Cloudflare Access にブラウザでログインし、トークンを受け取る。流れは docs/mac/requirements.md の「認証」
+/// Cloudflare Access からトークンを受け取る。ブラウザでログインするか、前に受け取ったトークンを更新する。流れは docs/mac/requirements.md の「認証」
 struct LoginRepository {
+  /// このアプリの接続先にログインする Repository
+  static let current = LoginRepository(
+    resource: APIEnvironment.current.url.appending(path: "api").absoluteString,
+    openURL: { NSWorkspace.shared.open($0) })
+
   private static let endpoint = URL(
     string: "https://monelog.cloudflareaccess.com/cdn-cgi/access/oauth")!
 
@@ -96,6 +101,29 @@ struct LoginRepository {
   private func exchange(
     code: String, clientId: String, redirectURL: URL, verifier: String
   ) async throws -> LoginTokens {
+    try await requestTokens(
+      clientId: clientId,
+      queryItems: [
+        URLQueryItem(name: "grant_type", value: "authorization_code"),
+        URLQueryItem(name: "code", value: code),
+        URLQueryItem(name: "redirect_uri", value: redirectURL.absoluteString),
+        URLQueryItem(name: "code_verifier", value: verifier),
+      ])
+  }
+
+  /// リフレッシュトークンを送り、新しいトークンを受け取る。リフレッシュトークンも新しくなる
+  func refresh(_ tokens: LoginTokens) async throws -> LoginTokens {
+    try await requestTokens(
+      clientId: tokens.clientId,
+      queryItems: [
+        URLQueryItem(name: "grant_type", value: "refresh_token"),
+        URLQueryItem(name: "refresh_token", value: tokens.refreshToken),
+      ])
+  }
+
+  private func requestTokens(
+    clientId: String, queryItems: [URLQueryItem]
+  ) async throws -> LoginTokens {
     struct Response: Decodable {
       let accessToken: String
       let refreshToken: String
@@ -103,14 +131,11 @@ struct LoginRepository {
     }
 
     var form = URLComponents()
-    form.queryItems = [
-      URLQueryItem(name: "grant_type", value: "authorization_code"),
-      URLQueryItem(name: "code", value: code),
-      URLQueryItem(name: "client_id", value: clientId),
-      URLQueryItem(name: "redirect_uri", value: redirectURL.absoluteString),
-      URLQueryItem(name: "code_verifier", value: verifier),
-      URLQueryItem(name: "resource", value: resource),
-    ]
+    form.queryItems =
+      queryItems + [
+        URLQueryItem(name: "client_id", value: clientId),
+        URLQueryItem(name: "resource", value: resource),
+      ]
     var request = URLRequest(url: Self.endpoint.appending(path: "token"))
     request.httpMethod = "POST"
     request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
