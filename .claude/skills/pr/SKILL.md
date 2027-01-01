@@ -24,9 +24,16 @@ description: 現在のブランチから main 宛て（子の作業なら親ブ�
 6. `gh pr create --base <base> --title "<件名>" --body-file <本文ファイル>` で作成する
    - 件名の形式は docs/workflow/pull-request.md に従う
 7. 関連 Issue に種別ラベル（[対応表](../../../docs/workflow/git-commit-principles.md#種別)）が無ければ `gh issue edit <番号> --add-label <ラベル>` で付ける。子 Issue には付けない
-8. 子 PR なら、`gh pr view <番号> --json closingIssuesReferences` で子 Issue に紐付いたか確認する
-   - 作成直後は空で返ることがあるため、空なら 20 秒ほど待ってもう一度確認する
-   - それでも紐付いていなければ、PR の画面の「Development」から子 Issue を選ぶようユーザーに頼む
+8. 子 PR なら、子 Issue に紐付ける。自動では紐付かないため、次を実行する
+
+   ```sh
+   gh api graphql \
+     -f issueId="$(gh issue view <子 Issue の番号> --json id --jq .id)" \
+     -f pullRequestId="$(gh pr view <PR の番号> --json id --jq .id)" \
+     -f query='mutation($issueId: ID!, $pullRequestId: ID!) { addCloseIssueReferences(input: {issueId: $issueId, pullRequestIds: [$pullRequestId]}) { issue { number } } }'
+   ```
+
+   - `gh pr view <PR の番号> --json closingIssuesReferences` に子 Issue が出ることを確認する
 9. 作成した PR の URL を返す
 
 ## 既存 PR を更新するとき

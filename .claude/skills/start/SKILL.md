@@ -24,5 +24,5 @@ description: 最新の main（子の作業なら親ブランチ）から作業�
    - 引数があればそれを使う。無ければ Issue や会話から `<種別>/<内容>` を考え、ユーザーに確認する
    - 種別は [git-commit-principles.md](../../../docs/workflow/git-commit-principles.md#種別) の表から選ぶ
 6. ブランチを切り、ブランチ名と削除したブランチを返す
-   - 子の作業ブランチ: `gh issue develop <子 Issue の番号> --base <親ブランチ> --name <ブランチ名> --checkout`。リモートにもブランチができ、そこから作った PR が子 Issue に紐付く
+   - 子の作業ブランチ: `gh issue develop <子 Issue の番号> --base <親ブランチ> --name <ブランチ名> --checkout`。リモートにもブランチができ、子 Issue に紐付く
    - それ以外: `git switch -c <ブランチ名>`
