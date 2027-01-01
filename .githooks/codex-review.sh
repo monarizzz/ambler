@@ -34,6 +34,8 @@ if old=$(cat "$pid_file" 2>/dev/null) && [[ $(ps -o command= -p "$old") == *code
 fi
 echo $$ >"$pid_file"
 : >"$log"
+# 前回の結果を、今回の結果と取り違えないように消す
+rm -f "$result"
 
 # レビュー中に手元でブランチを切り替えても影響しないように、push したコミットだけの worktree を作る
 tmp=$(mktemp -d) || fail "一時フォルダーを作れませんでした"
