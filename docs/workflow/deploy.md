@@ -15,6 +15,18 @@
 - Access は `/api` にだけ掛ける。Access のアプリは本番（`work`）と stg（`work-stg`）で分かれ、AUD も違う
 - デプロイは Workers Builds が行う。stg の設定は `wrangler.jsonc` の `env.stg` にある
 
+## ログインの期限
+
+Cloudflare Access の、環境ごとのアプリの設定で決める。切れたら、ブラウザで Google ログインからやり直す。
+
+| 環境 | Web（Session Duration） | Mac アプリ（Managed OAuth の Access token lifetime） |
+| --- | --- | --- |
+| 本番（`work`） | 1 週間（`168h`） | 1 週間（`168h`）にする。Managed OAuth が OFF のため、まだ設定していない |
+| stg（`work-stg`） | 24 時間（`24h`） | 24 時間（`24h`） |
+
+- 設定する場所: Zero Trust → Access controls → Applications → アプリの Edit。Managed OAuth は、その中の Advanced settings にある
+- 変えた期限は、次にログインしたときから使われる
+
 ## 環境変数
 
 web は、ビルドするときにある `.env*` ファイルの値を Worker のコードに埋め込む（OpenNext の仕様）。Workers Builds ではリポジトリのファイルだけでビルドするため、`.gitignore` で外した `.env*` は入らない。
@@ -36,6 +48,7 @@ web は、ビルドするときにある `.env*` ファイルの値を Worker �
    - 宛先: `work-stg.monelog.me` / パス `api`
    - ポリシー: 「自分だけ」
    - ID プロバイダー: Google
+   - 期限: [ログインの期限](#ログインの期限)のとおり
 3. 手元から 1 回デプロイする
    1. `apps/server`: `npx wrangler d1 migrations apply worklog-stg --env stg --remote`
    2. `apps/server`: `npx wrangler deploy --env stg`
