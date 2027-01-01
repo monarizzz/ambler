@@ -14,7 +14,8 @@ final class LabelViewModel {
   private let repository: LabelRepository
 
   init(
-    repository: LabelRepository = LabelRepository(client: Client.current), status: Status = .loading
+    repository: LabelRepository = LabelRepository(client: Client.current()),
+    status: Status = .loading
   ) {
     self.repository = repository
     self.status = status

@@ -35,9 +35,10 @@ final class LoginViewModelTests {
     reopened.loadSavedTokens()
 
     #expect(reopened.status == .loggedIn(tokens))
+    #expect(!reopened.shouldLogIn)
   }
 
-  @Test("保存したトークンがなければ、ログイン前のまま")
+  @Test("保存したトークンがなければ、ログイン前のまま、ログインを求める")
   func staysLoggedOutWithoutSavedTokens() {
     let viewModel = LoginViewModel(
       getTokens: { throw LoginError.denied }, tokensRepository: tokensRepository)
@@ -45,6 +46,7 @@ final class LoginViewModelTests {
     viewModel.loadSavedTokens()
 
     #expect(viewModel.status == .loggedOut)
+    #expect(viewModel.shouldLogIn)
   }
 
   @Test("ログインできないと失敗になり、知らせを閉じるとログイン前に戻る")
@@ -57,6 +59,24 @@ final class LoginViewModelTests {
 
     viewModel.dismissFailure()
     #expect(viewModel.status == .loggedOut)
+  }
+
+  @Test("ログインが切れたあとは、ログインし直せるまでログインを求める")
+  func requiresLoginUntilLoggedIn() async {
+    var isDenied = true
+    let viewModel = LoginViewModel(
+      getTokens: { [tokens] in
+        if isDenied { throw LoginError.denied }
+        return tokens
+      }, tokensRepository: tokensRepository)
+
+    viewModel.requireLogin()
+    await viewModel.login()
+    #expect(viewModel.shouldLogIn)
+
+    isDenied = false
+    await viewModel.login()
+    #expect(!viewModel.shouldLogIn)
   }
 
   @Test("ログインの途中で始め直すと、前のログインの失敗は出ない")
