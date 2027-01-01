@@ -11,7 +11,11 @@ struct ContentView: View {
         if loginViewModel.shouldLogIn {
           LoginContent(viewModel: loginViewModel)
         } else {
-          NotStartedContent(onStart: { label in Task { await viewModel.start(label: label) } })
+          NotStartedContent(
+            isResumeFailed: viewModel.isResumeFailed,
+            onStart: { label in Task { await viewModel.start(label: label) } },
+            onResume: { Task { await viewModel.resume() } }
+          )
         }
       case .doing(let activeWork):
         LoginNotice(viewModel: loginViewModel)

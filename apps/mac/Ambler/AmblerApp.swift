@@ -27,10 +27,12 @@ struct AmblerApp: App {
         .environment(labelViewModel)
         .environment(loginViewModel)
         .task { await labelViewModel.load() }
+        .task { await activeWorkViewModel.resume() }
         .onChange(of: loginViewModel.status) { _, status in
           // ログインする前は読み込めていないので、読み込み直す
           guard case .loggedIn = status else { return }
           Task { await labelViewModel.load() }
+          Task { await activeWorkViewModel.resume() }
         }
         .alert(
           "ログインできませんでした",

@@ -46,6 +46,72 @@ struct ActiveWorkViewModelTests {
     #expect(activeWork.label == nil)
   }
 
+  @Test("開いたときに計測中の記録があれば、その開始時刻から計測を続ける")
+  func resumesActiveWork() async throws {
+    let viewModel = ActiveWorkViewModel(repository: .stub())
+
+    await viewModel.resume()
+
+    let activeWork = try #require(doingActiveWork(viewModel))
+    #expect(activeWork.id == UUID(uuidString: "00000000-0000-4000-8000-000000000002"))
+    #expect(activeWork.startedAt == Date(timeIntervalSince1970: 1_798_678_800.5))
+  }
+
+  @Test("開いたときに計測中の記録が無ければ、計測前のまま変わらない")
+  func staysNotStartedWithoutActiveWorks() async {
+    let viewModel = ActiveWorkViewModel(
+      repository: .stub(.activeWork(list: [.noActiveWorks])))
+
+    await viewModel.resume()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(!viewModel.isResumeFailed)
+  }
+
+  @Test("計測中の記録を確かめられなければ失敗が分かり、読み込み直すと計測を続ける")
+  func resumesAfterFailure() async {
+    let viewModel = ActiveWorkViewModel(
+      repository: .stub(.activeWork(list: [.unauthorized, .activeWorks])))
+
+    await viewModel.resume()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(viewModel.isResumeFailed)
+
+    await viewModel.resume()
+
+    #expect(doingActiveWork(viewModel) != nil)
+    #expect(!viewModel.isResumeFailed)
+  }
+
+  @Test("計測中に確かめようとしても、今の計測のまま変わらない")
+  func ignoresResumeWhileDoing() async {
+    let viewModel = ActiveWorkViewModel(repository: .stub())
+    await viewModel.start(label: label)
+    let status = viewModel.status
+
+    await viewModel.resume()
+
+    #expect(viewModel.status == status)
+  }
+
+  @Test("確かめている間に始めたら、始めた計測を続ける")
+  func keepsStartedWorkWhileResuming() async throws {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel(repository: .stub(transport))
+    // 一覧の応答を、計測を始めるまで止めておく
+    await transport.hold("listActiveWorks")
+    let resuming = Task { await viewModel.resume() }
+    await transport.waitUntilHeld()
+
+    await viewModel.start(label: label)
+    let status = viewModel.status
+    await transport.release()
+    await resuming.value
+
+    #expect(viewModel.status == status)
+  }
+
   @Test("止めると、計測中の記録を残したまま、そのときの時刻が終了時刻になる")
   func keepsActiveWorkAndSetsEndedAtOnStop() async throws {
     let viewModel = ActiveWorkViewModel(repository: .stub())
