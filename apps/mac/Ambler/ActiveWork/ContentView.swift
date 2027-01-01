@@ -2,20 +2,33 @@ import SwiftUI
 
 struct ContentView: View {
   @Environment(ActiveWorkViewModel.self) private var viewModel
+  @Environment(LoginViewModel.self) private var loginViewModel
 
   var body: some View {
     VStack {
       switch viewModel.status {
       case .notStarted:
-        NotStartedContent(onStart: viewModel.start)
+        if loginViewModel.shouldLogIn {
+          LoginContent(viewModel: loginViewModel)
+        } else {
+          NotStartedContent(onStart: { label in Task { await viewModel.start(label: label) } })
+        }
       case .doing(let activeWork):
-        DoingContent(activeWork: activeWork, onStop: viewModel.stop)
+        LoginNotice(viewModel: loginViewModel)
+        DoingContent(
+          activeWork: activeWork,
+          // ログインが切れて送れなかったときは、ログインの 1 行だけを出す
+          isStartFailed: viewModel.isStartFailed && !loginViewModel.shouldLogIn,
+          onStop: viewModel.stop
+        )
       case .stopped(let activeWork, let endedAt):
         StoppedContent(
           startedAt: Binding(get: { activeWork.startedAt }, set: viewModel.updateStartedAt),
           endedAt: Binding(get: { endedAt }, set: viewModel.updateEndedAt),
           label: Binding(get: { activeWork.label }, set: viewModel.updateLabel),
-          onSubmit: viewModel.submit
+          isSubmitting: viewModel.isSubmitting,
+          isSubmitFailed: viewModel.isSubmitFailed,
+          onSubmit: { title in Task { await viewModel.submit(title: title) } }
         )
       }
     }
@@ -26,4 +39,6 @@ struct ContentView: View {
 #Preview {
   ContentView()
     .environment(ActiveWorkViewModel())
+    .environment(LoginViewModel())
+    .environment(LabelViewModel(status: .loaded(Label.samples)))
 }
