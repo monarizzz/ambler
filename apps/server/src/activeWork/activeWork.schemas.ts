@@ -1,6 +1,9 @@
-import { z } from "zod";
+import { z } from "@hono/zod-openapi";
 
-import { isLabelNotFoundSchema, labelSchema } from "../labels/labels.schemas";
+import {
+  attachedLabelSchema,
+  isLabelNotFoundSchema,
+} from "../labels/labels.schemas";
 import { dateTime } from "../workRecords/workRecords.schemas";
 
 /** id はクライアントが作る。再送でも同じ id を送れば、計測中の記録は 1 件しかできない */
@@ -33,13 +36,18 @@ export const startActiveWorkSchema = z.strictObject(
 
 export type StartActiveWorkInput = z.infer<typeof startActiveWorkSchema>;
 
-export const activeWorkSchema = z.object({
-  id: z.string(),
-  started_at: z.iso.datetime(),
-  label: labelSchema.nullable(),
-});
+export const activeWorkSchema = z
+  .object({
+    id: z.string(),
+    started_at: z.iso.datetime(),
+    label: attachedLabelSchema,
+  })
+  .openapi("ActiveWork");
 
 /** 開始したときのレスポンス */
-export const startedActiveWorkSchema = activeWorkSchema.extend({
-  is_label_not_found: isLabelNotFoundSchema,
-});
+export const startedActiveWorkSchema = z
+  .object({
+    ...activeWorkSchema.shape,
+    is_label_not_found: isLabelNotFoundSchema,
+  })
+  .openapi("StartedActiveWork");

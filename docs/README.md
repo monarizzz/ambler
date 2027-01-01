@@ -17,9 +17,10 @@
 - [database.md](server/database.md) … D1 のテーブル設計
 - [openapi.json](server/openapi.json) … 日時の扱いなどの共通の決まりと、エンドポイントごとのリクエスト・レスポンス・返すエラー。ルートの定義（`apps/server/src/*/*.routes.ts`）から `pnpm openapi:server` で書き出す
 
-## desktop/ — Mac アプリ
+## mac/ — Mac アプリ（`apps/mac`）
 
-- [requirements.md](desktop/requirements.md) … 役割・使う macOS の機能・配布・未決定事項
+- [architecture.md](mac/architecture.md) … 画面の作り方と、層・フォルダー・パッケージの分け方（検討中）
+- [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・対応する macOS・認証・未決定事項
 
 ## legacy/ — 移行前の記録
 

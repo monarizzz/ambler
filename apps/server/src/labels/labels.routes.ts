@@ -10,6 +10,7 @@ import {
 } from "./labels.schemas";
 
 export const listLabelsRoute = createRoute({
+  operationId: "listLabels",
   method: "get",
   path: "/",
   summary: "ラベルを作成順にすべて取得する",
@@ -23,6 +24,7 @@ export const listLabelsRoute = createRoute({
 });
 
 export const createLabelRoute = createRoute({
+  operationId: "createLabel",
   method: "post",
   path: "/",
   summary: "ラベルを追加する",
@@ -56,6 +58,7 @@ export const createLabelRoute = createRoute({
 });
 
 export const deleteLabelRoute = createRoute({
+  operationId: "deleteLabel",
   method: "delete",
   path: "/{id}",
   summary: "ラベルを削除する",
