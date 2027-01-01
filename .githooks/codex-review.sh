@@ -84,8 +84,19 @@ if old=$(cat "$pid_file" 2>/dev/null) && [[ $(ps -o command= -p "$old") == *code
   kill -TERM -- "-$old" 2>/dev/null
 fi
 echo $$ >"$pid_file"
-trap '[[ $(cat "$pid_file" 2>/dev/null) == "$$" ]] && rm -f "$pid_file"' EXIT
 : >"$log"
+
+tmp=$(mktemp -d) || fail "一時フォルダーを作れませんでした"
+cleanup() {
+  cd "$repo" || return
+  git -C "$repo" worktree remove --force "$tmp/src" 2>/dev/null
+  rm -rf "$tmp"
+  [[ $(cat "$pid_file" 2>/dev/null) == "$$" ]] && rm -f "$pid_file"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT
+# 待っているあいだに push した worktree が消されても動くように、先にコピーしておく
+cp "$hooks_dir/build-review.mjs" "$tmp/" || fail "build-review.mjs をコピーできませんでした"
 
 # Open の PR だけをレビューする。push のあとに PR を作るときのために、10 分だけ待つ。Draft のままか、PR が無ければレビューしない
 pr_base=
@@ -102,17 +113,7 @@ base=origin/$pr_base
 git rev-parse --verify --quiet "$base" >/dev/null || fail "$base がありません"
 
 # レビュー中に手元でブランチを切り替えても影響しないように、push したコミットだけの worktree を作る
-tmp=$(mktemp -d) || fail "一時フォルダーを作れませんでした"
-cleanup() {
-  cd "$repo" || return
-  git -C "$repo" worktree remove --force "$tmp/src" 2>/dev/null
-  rm -rf "$tmp"
-  [[ $(cat "$pid_file" 2>/dev/null) == "$$" ]] && rm -f "$pid_file"
-}
-trap cleanup EXIT
-trap 'exit 143' TERM INT
 git worktree add --quiet --detach "$tmp/src" "$sha" 2>>"$log" || fail "worktree を作れませんでした"
-cp "$hooks_dir/build-review.mjs" "$tmp/" || fail "build-review.mjs をコピーできませんでした"
 cd "$tmp/src" || fail "worktree に移れませんでした"
 
 # 差分のコミットが無ければ、レビューするものが無い
