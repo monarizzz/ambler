@@ -91,9 +91,12 @@ trap '[[ $(cat "$pid_file" 2>/dev/null) == "$$" ]] && rm -f "$pid_file"' EXIT
 pr_base=
 for _ in {1..20}; do
   pr_base=$(gh pr list --head "$branch" --state open --json baseRefName,isDraft --jq 'map(select(.isDraft | not))[0].baseRefName // empty' 2>>"$log")
+  list_status=$?
   [[ -n $pr_base ]] && break
   sleep 30
 done
+# 取得に失敗したまま終わったときは、PR が無いのと区別して知らせる
+[[ $list_status == 0 ]] || fail "PR を取得できませんでした"
 [[ -n $pr_base ]] || exit 0
 base=origin/$pr_base
 git rev-parse --verify --quiet "$base" >/dev/null || fail "$base がありません"
@@ -123,8 +126,8 @@ node "$tmp/build-review.mjs" "$result" "$sha" "$base" >"$tmp/review.json" 2>>"$l
 mv "$tmp/review.json" "${result%.md}.json"
 
 title="Codex のレビューが終わりました"
-# レビュー中に PR が閉じられていたら投稿できない。結果は手元に残り、次に投稿できるときに一緒に投稿する
-post_results || notify "$title" "${branch}（PR が閉じられていたので投稿していません）"
+# レビュー中に PR が閉じられたか、PR を取得できなければ投稿できない。結果は手元に残り、次に投稿できるときに一緒に投稿する
+post_results || notify "$title" "${branch}（PR が閉じられたか取得できず、投稿していません）"
 if [[ -n $posted_url ]]; then
   notify "$title" "$branch" "$posted_url"
 fi
