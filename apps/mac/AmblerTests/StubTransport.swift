@@ -20,6 +20,7 @@ actor StubTransport: ClientTransport {
   /// 送ったリクエスト
   struct Sent {
     let operationID: String
+    let path: String?
     let body: String
     let authorization: String?
   }
@@ -61,7 +62,7 @@ actor StubTransport: ClientTransport {
     let sentBody = if let body { try await String(collecting: body, upTo: 10_000) } else { "" }
     sent.append(
       Sent(
-        operationID: operationID, body: sentBody,
+        operationID: operationID, path: request.path, body: sentBody,
         authorization: request.headerFields[.authorization]))
 
     if operationID == heldOperationID {
@@ -137,6 +138,8 @@ nonisolated extension StubResponse {
       }
       """)
 
+  static let deleted = StubResponse(status: .noContent, body: "")
+
   static let notFound = StubResponse(
     status: .notFound,
     body: """
@@ -145,13 +148,14 @@ nonisolated extension StubResponse {
 }
 
 nonisolated extension StubTransport {
-  /// 計測中の一覧・開始・終了に、決めた応答を返す
+  /// 計測中の一覧・開始・終了・破棄に、決めた応答を返す
   static func activeWork(
     list: [StubResponse] = [.activeWorks], start: [StubResponse] = [.started],
-    finish: [StubResponse] = [.finished]
+    finish: [StubResponse] = [.finished], delete: [StubResponse] = [.deleted]
   ) -> StubTransport {
     StubTransport([
       "listActiveWorks": list, "startActiveWork": start, "finishActiveWork": finish,
+      "deleteActiveWork": delete,
     ])
   }
 }

@@ -38,6 +38,19 @@ struct ActiveWorkRepository {
     }
   }
 
+  /// 計測を、作業記録として残さずに捨てる
+  func deleteActiveWork(id: UUID) async throws {
+    let output = try await client.deleteActiveWork(path: .init(id: id.uuidString.lowercased()))
+
+    switch output {
+    // 404 は、開始が届いていないときと、ほかの画面で終えたり捨てたりしたとき。もう無いので、捨てたのと同じに扱う
+    case .noContent, .notFound:
+      return
+    default:
+      throw ActiveWorkRepositoryError.deleteFailed
+    }
+  }
+
   /// 計測を終え、作業記録として送る。開始が届いていなければ、開始から送り直す
   func finishActiveWork(_ activeWork: ActiveWork, endedAt: Date, title: String?) async throws {
     if try await sendFinish(activeWork, endedAt: endedAt, title: title) { return }
@@ -78,6 +91,7 @@ enum ActiveWorkRepositoryError: Error {
   case invalidId
   case startFailed
   case finishFailed
+  case deleteFailed
 }
 
 extension FormatStyle where Self == Date.ISO8601FormatStyle {

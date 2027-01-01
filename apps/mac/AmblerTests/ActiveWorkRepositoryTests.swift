@@ -118,6 +118,33 @@ struct ActiveWorkRepositoryTests {
     }
   }
 
+  @Test("破棄: 計測の ID を指定して消す")
+  func sendsDelete() async throws {
+    let transport = StubTransport.activeWork()
+
+    try await ActiveWorkRepository.stub(transport).deleteActiveWork(id: activeWork.id)
+
+    let sent = try #require(await transport.sent.first)
+    #expect(sent.operationID == "deleteActiveWork")
+    #expect(sent.path == "/api/active-work/abcdef00-0000-4000-8000-000000000001")
+  }
+
+  @Test("破棄: API にもう無ければ、捨てたのと同じに扱う")
+  func ignoresNotFoundOnDelete() async throws {
+    let repository = ActiveWorkRepository.stub(.activeWork(delete: [.notFound]))
+
+    try await repository.deleteActiveWork(id: activeWork.id)
+  }
+
+  @Test("破棄: API が 401 を返すと、エラーになる")
+  func throwsOnUnauthorizedDelete() async {
+    let repository = ActiveWorkRepository.stub(.activeWork(delete: [.unauthorized]))
+
+    await #expect(throws: ActiveWorkRepositoryError.deleteFailed) {
+      try await repository.deleteActiveWork(id: activeWork.id)
+    }
+  }
+
   /// 最初に送ったリクエストの中身を取り出す
   private func sentJSON(_ transport: StubTransport) async throws -> [String: String] {
     let sent = try #require(await transport.sent.first)
