@@ -8,13 +8,7 @@ struct LoginCommands: Commands {
   var body: some Commands {
     CommandGroup(after: .appInfo) {
       if environment.isLoginRequired {
-        Button(title) {
-          Task {
-            await viewModel.login()
-            // ブラウザに移っているので、結果が見えるようにアプリへ戻す
-            NSApp.activate()
-          }
-        }
+        LoginButton(title: title, viewModel: viewModel)
       }
     }
   }
