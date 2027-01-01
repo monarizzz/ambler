@@ -22,3 +22,19 @@ func sendsAccessToken(accessToken: String?) async throws {
 
   #expect(await transport.sent.map(\.authorization) == [accessToken.map { "Bearer \($0)" }])
 }
+
+@Test("API が 401 を返したときだけ、未ログインと知らせる")
+func notifiesUnauthorized() async throws {
+  let transport = StubTransport([
+    "listLabels": [StubResponse(status: .ok, body: "[]"), .unauthorized]
+  ])
+
+  try await confirmation(expectedCount: 1) { notified in
+    let client = Client(
+      apiURL: URL(string: "http://localhost")!, transport: transport,
+      onUnauthorized: { notified() })
+
+    _ = try await client.listLabels()
+    _ = try await client.listLabels()
+  }
+}
