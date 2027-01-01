@@ -24,7 +24,7 @@ notify() {
 
 fail() {
   echo "$1" >>"$log"
-  notify "Codex のレビューに失敗しました" "$branch（$log）"
+  notify "Codex のレビューに失敗しました" "${branch}（${log}）"
   exit 1
 }
 
@@ -40,6 +40,7 @@ rm -f "$result"
 # レビュー中に手元でブランチを切り替えても影響しないように、push したコミットだけの worktree を作る
 tmp=$(mktemp -d) || fail "一時フォルダーを作れませんでした"
 cleanup() {
+  cd "$repo" || return
   git -C "$repo" worktree remove --force "$tmp/src" 2>/dev/null
   rm -rf "$tmp"
   [[ $(cat "$pid_file" 2>/dev/null) == "$$" ]] && rm -f "$pid_file"
