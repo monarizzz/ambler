@@ -2,16 +2,23 @@ import SwiftUI
 
 struct ContentView: View {
   @Environment(ActiveWorkViewModel.self) private var viewModel
+  @Environment(LoginViewModel.self) private var loginViewModel
 
   var body: some View {
     VStack {
       switch viewModel.status {
       case .notStarted:
-        NotStartedContent(onStart: { label in Task { await viewModel.start(label: label) } })
+        if loginViewModel.shouldLogIn {
+          LoginContent(viewModel: loginViewModel)
+        } else {
+          NotStartedContent(onStart: { label in Task { await viewModel.start(label: label) } })
+        }
       case .doing(let activeWork):
+        LoginNotice(viewModel: loginViewModel)
         DoingContent(
           activeWork: activeWork,
-          isStartFailed: viewModel.isStartFailed,
+          // ログインが切れて送れなかったときは、ログインの 1 行だけを出す
+          isStartFailed: viewModel.isStartFailed && !loginViewModel.shouldLogIn,
           onStop: viewModel.stop
         )
       case .stopped(let activeWork, let endedAt):
@@ -32,5 +39,6 @@ struct ContentView: View {
 #Preview {
   ContentView()
     .environment(ActiveWorkViewModel())
+    .environment(LoginViewModel())
     .environment(LabelViewModel(status: .loaded(Label.samples)))
 }

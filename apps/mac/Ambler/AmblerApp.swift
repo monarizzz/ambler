@@ -1,15 +1,22 @@
+import APIClient
 import SwiftUI
 
 @main
 struct AmblerApp: App {
-  @State private var activeWorkViewModel = ActiveWorkViewModel()
-  @State private var labelViewModel = LabelViewModel()
+  @State private var activeWorkViewModel: ActiveWorkViewModel
+  @State private var labelViewModel: LabelViewModel
   @State private var loginViewModel: LoginViewModel
 
   init() {
     let loginViewModel = LoginViewModel()
     if APIEnvironment.current.isLoginRequired { loginViewModel.loadSavedTokens() }
     _loginViewModel = State(initialValue: loginViewModel)
+
+    let client = Client.current(onUnauthorized: { await loginViewModel.requireLogin() })
+    _activeWorkViewModel = State(
+      initialValue: ActiveWorkViewModel(repository: ActiveWorkRepository(client: client)))
+    _labelViewModel = State(
+      initialValue: LabelViewModel(repository: LabelRepository(client: client)))
   }
 
   var body: some Scene {
@@ -18,6 +25,7 @@ struct AmblerApp: App {
       ContentView()
         .environment(activeWorkViewModel)
         .environment(labelViewModel)
+        .environment(loginViewModel)
         .task { await labelViewModel.load() }
         .onChange(of: loginViewModel.status) { _, status in
           // ログインする前は読み込めていないので、読み込み直す

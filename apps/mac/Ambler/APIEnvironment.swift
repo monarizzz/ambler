@@ -35,10 +35,19 @@ enum APIEnvironment: String {
 
 extension Client {
   /// このアプリの接続先を呼ぶクライアント
-  static let current = Client(
-    apiURL: APIEnvironment.current.url,
-    getAccessToken: {
-      guard await APIEnvironment.current.isLoginRequired else { return nil }
-      return await LoginTokensRepository().getTokens()?.accessToken
-    })
+  /// - Parameter onUnauthorized: ログインが要る接続先で、API が 401（未ログイン）を返すたびに呼ぶ
+  @MainActor static func current(onUnauthorized: @escaping @Sendable () async -> Void = {})
+    -> Client
+  {
+    Client(
+      apiURL: APIEnvironment.current.url,
+      getAccessToken: {
+        guard await APIEnvironment.current.isLoginRequired else { return nil }
+        return await LoginTokensRepository().getTokens()?.accessToken
+      },
+      onUnauthorized: {
+        guard await APIEnvironment.current.isLoginRequired else { return }
+        await onUnauthorized()
+      })
+  }
 }
