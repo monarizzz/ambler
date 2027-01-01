@@ -4,81 +4,110 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const [resultPath, sha, base] = process.argv.slice(2);
 const SIGNATURE = "🤖 Codex（ローカル）";
 const BADGE_COLORS = { P0: "red", P1: "orange", P2: "yellow" };
 
-// 見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
-const text = readFileSync(resultPath, "utf8").replace(
-  /@(?=claude|codex)/gi,
-  "@\u200b",
-);
-
 // 指摘は「- [P2] 見出し — パス:開始-終了」の行と、その下の字下げした説明でできている
-const findings = [];
-const summaryLines = [];
-for (const line of text.split("\n")) {
-  const heading = line.match(/^- \[(P\d)\] (.+?)(?: — (\S.*):(\d+)-(\d+))?$/);
-  if (heading) {
-    const [, level, title, path, , end] = heading;
-    findings.push({ level, title, path, line: Number(end), lines: [] });
-  } else if (findings.length > 0) {
-    findings.at(-1).lines.push(line.replace(/^ {2}/, ""));
-  } else if (!/^(Full review comments|Review comment):$/.test(line)) {
-    summaryLines.push(line);
+const parseResult = (text) => {
+  const findings = [];
+  const summaryLines = [];
+  for (const line of text.split("\n")) {
+    const heading = line.match(/^- \[(P\d)\] (.+?)(?: — (\S.*):(\d+)-(\d+))?$/);
+    if (heading) {
+      const [, level, title, path, start, end] = heading;
+      findings.push({
+        level,
+        title,
+        path,
+        start: Number(start),
+        end: Number(end),
+        lines: [],
+      });
+    } else if (findings.length > 0) {
+      findings.at(-1).lines.push(line.replace(/^ {2}/, ""));
+    } else if (!/^(Full review comments|Review comment):$/.test(line)) {
+      summaryLines.push(line);
+    }
   }
-}
+  return { findings, summary: summaryLines.join("\n").trim() };
+};
 
-// 行にコメントできるのは、差分に出ている行だけ
-const commentable = new Set();
-let diffPath = null;
-let diffLine = 0;
-const diff = execFileSync(
-  "git",
-  ["-c", "core.quotePath=false", "diff", "--no-ext-diff", `${base}...${sha}`],
-  { encoding: "utf8", maxBuffer: 1024 ** 3 },
-);
-for (const line of diff.split("\n")) {
-  const hunk = line.match(/^@@ -\S+ \+(\d+)/);
-  if (line.startsWith("diff --git ")) {
-    diffPath = null;
-    diffLine = 0;
-  } else if (hunk) {
-    diffLine = Number(hunk[1]);
-  } else if (diffLine === 0) {
-    if (line.startsWith("+++ b/")) diffPath = line.slice(6).replace(/\t$/, "");
-  } else if (line.startsWith("+") || line.startsWith(" ")) {
-    commentable.add(`${diffPath}:${diffLine}`);
-    diffLine++;
+// 差分に出ている行が、何番目の差分のかたまりにあるかを調べる。キーは「パス:行」
+const findHunks = (diff) => {
+  const hunks = new Map();
+  let path = null;
+  let lineNumber = 0;
+  let hunkIndex = 0;
+  for (const line of diff.split("\n")) {
+    const hunk = line.match(/^@@ -\S+ \+(\d+)/);
+    if (line.startsWith("diff --git ")) {
+      path = null;
+      lineNumber = 0;
+    } else if (hunk) {
+      lineNumber = Number(hunk[1]);
+      hunkIndex++;
+    } else if (lineNumber === 0) {
+      if (line.startsWith("+++ b/")) path = line.slice(6).replace(/\t$/, "");
+    } else if (line.startsWith("+") || line.startsWith(" ")) {
+      hunks.set(`${path}:${lineNumber}`, hunkIndex);
+      lineNumber++;
+    }
   }
-}
+  return hunks;
+};
 
-const format = ({ level, title, lines }) => {
+const formatFinding = ({ level, title, lines }) => {
   const badge = `![${level}](https://img.shields.io/badge/${level}-${BADGE_COLORS[level] ?? "lightgrey"}?style=flat)`;
   return `**<sub><sub>${badge}</sub></sub> ${title}**\n\n${lines.join("\n").trim()}`;
 };
 
-const comments = [];
-const others = [];
-for (const finding of findings) {
-  const { path, line } = finding;
-  if (commentable.has(`${path}:${line}`)) {
-    const body = `${format(finding)}\n\n<sub>${SIGNATURE}</sub>`;
-    comments.push({ path, line, side: "RIGHT", body });
-  } else {
-    const place = path ? `\`${path}:${line}\`\n\n` : "";
-    others.push(place + format(finding));
+export const buildReview = ({ result, diff, sha, base }) => {
+  // 見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
+  const text = result.replace(/@(?=claude|codex)/gi, "@\u200b");
+  const { findings, summary } = parseResult(text);
+  const hunks = findHunks(diff);
+
+  const comments = [];
+  const others = [];
+  for (const finding of findings) {
+    const { path, start, end } = finding;
+    const hunk = hunks.get(`${path}:${end}`);
+    if (hunk === undefined) {
+      // 差分に出ていない行にはコメントできないので、本文に書く
+      const range = start === end ? end : `${start}-${end}`;
+      const place = path ? `\`${path}:${range}\`\n\n` : "";
+      others.push(place + formatFinding(finding));
+      continue;
+    }
+    // 複数行にコメントできるのは、差分の同じかたまりの中だけ。またがるときは、同じかたまりに入る行からにする
+    let first = end;
+    while (first > start && hunks.get(`${path}:${first - 1}`) === hunk) first--;
+    comments.push({
+      path,
+      ...(first < end && { start_line: first, start_side: "RIGHT" }),
+      line: end,
+      side: "RIGHT",
+      body: `${formatFinding(finding)}\n\n<sub>${SIGNATURE}</sub>`,
+    });
   }
+
+  const body = [
+    "### 💡 Codex のレビュー",
+    summary,
+    `**コミット:** \`${sha.slice(0, 10)}\` ・ **比べた相手:** \`${base}\``,
+    ...others,
+    SIGNATURE,
+  ].join("\n\n");
+  return { commit_id: sha, event: "COMMENT", body, comments };
+};
+
+if (import.meta.main) {
+  const [resultPath, sha, base] = process.argv.slice(2);
+  const result = readFileSync(resultPath, "utf8");
+  const diff = execFileSync(
+    "git",
+    ["-c", "core.quotePath=false", "diff", "--no-ext-diff", `${base}...${sha}`],
+    { encoding: "utf8", maxBuffer: 1024 ** 3 },
+  );
+  console.log(JSON.stringify(buildReview({ result, diff, sha, base })));
 }
-
-const body = [
-  "### 💡 Codex のレビュー",
-  summaryLines.join("\n").trim(),
-  `**コミット:** \`${sha.slice(0, 10)}\` ・ **比べた相手:** \`${base}\``,
-  ...others,
-  SIGNATURE,
-].join("\n\n");
-
-console.log(
-  JSON.stringify({ commit_id: sha, event: "COMMENT", body, comments }),
-);
