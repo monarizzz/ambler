@@ -60,7 +60,7 @@ pnpm install
 git config core.hooksPath .githooks
 ```
 
-- 結果: `.git/codex-review/<ブランチ名>.md`（`/` は `-` になる）。終わると Mac の通知が出る
+- 結果: `.git/codex-review/<ブランチ名>.md`。終わると Mac の通知が出る
 - 対象外: `main`・`release` への push
 - 1 回だけ飛ばす: `git push --no-verify`
 - やめる: `git config --unset core.hooksPath`
