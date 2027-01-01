@@ -21,7 +21,7 @@ Cloudflare Access の、環境ごとのアプリの設定で決める。切れ�
 
 | 環境 | Web（Session Duration） | Mac アプリ（Managed OAuth の Access token lifetime） |
 | --- | --- | --- |
-| 本番（`work`） | 1 週間（`168h`） | 1 週間（`168h`）にする。Managed OAuth が OFF のため、まだ設定していない |
+| 本番（`work`） | 1 週間（`168h`） | 1 週間（`168h`） |
 | stg（`work-stg`） | 24 時間（`24h`） | 24 時間（`24h`） |
 
 - 設定する場所: Zero Trust → Access controls → Applications → アプリの Edit。Managed OAuth は、その中の Advanced settings にある
