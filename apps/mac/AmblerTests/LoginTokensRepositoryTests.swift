@@ -13,9 +13,7 @@ final class LoginTokensRepositoryTests {
   }
 
   private func tokens(_ number: Int) -> LoginTokens {
-    LoginTokens(
-      clientId: "client-\(number)", accessToken: "access-\(number)",
-      refreshToken: "refresh-\(number)", expiresAt: Date(timeIntervalSince1970: 1_800_000_000.5))
+    LoginTokens(accessToken: "access-\(number)")
   }
 
   @Test("保存したトークンを読み出せる")

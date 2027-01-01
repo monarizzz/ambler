@@ -50,7 +50,7 @@ struct LoginRepository {
       let redirectUris: [String]
       // アプリに秘密の値を持たせない
       let tokenEndpointAuthMethod = "none"
-      let grantTypes = ["authorization_code", "refresh_token"]
+      let grantTypes = ["authorization_code"]
       let responseTypes = ["code"]
       let resource: String
     }
@@ -98,8 +98,6 @@ struct LoginRepository {
   ) async throws -> LoginTokens {
     struct Response: Decodable {
       let accessToken: String
-      let refreshToken: String
-      let expiresIn: TimeInterval
     }
 
     var form = URLComponents()
@@ -118,14 +116,7 @@ struct LoginRepository {
     request.httpBody = Data(
       (form.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B").utf8)
 
-    let requestedAt = Date()
-    let response = try await response(Response.self, for: request)
-    return LoginTokens(
-      clientId: clientId,
-      accessToken: response.accessToken,
-      refreshToken: response.refreshToken,
-      expiresAt: requestedAt.addingTimeInterval(response.expiresIn)
-    )
+    return LoginTokens(accessToken: try await response(Response.self, for: request).accessToken)
   }
 
   private func response<Response: Decodable>(

@@ -5,7 +5,7 @@ import Testing
 @testable import Ambler
 
 struct LoginRepositoryTests {
-  @Test("ブラウザでログインすると、認可コードを交換してトークンを受け取る")
+  @Test("ブラウザでログインすると、認可コードを交換し、リフレッシュトークンが無くてもトークンを受け取る")
   func getsTokens() async throws {
     let access = StubAccess()
     var opened: [String: String] = [:]
@@ -19,10 +19,7 @@ struct LoginRepositoryTests {
 
     let tokens = try await repository.login()
 
-    #expect(tokens.clientId == "client-1")
     #expect(tokens.accessToken == "access-1")
-    #expect(tokens.refreshToken == "refresh-1")
-    #expect(abs(tokens.expiresAt.timeIntervalSinceNow - 900) < 10)
     let form = try #require(access.tokenForm)
     #expect(form["grant_type"] == "authorization_code")
     #expect(form["code"] == "code-1")
@@ -133,8 +130,7 @@ private final class StubAccess {
       return (Data(#"{"client_id": "client-1"}"#.utf8), httpResponse(request, status: 201))
     }
     tokenForm = queryItems(String(decoding: request.httpBody ?? Data(), as: UTF8.self))
-    let body =
-      #"{"access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 900}"#
+    let body = #"{"access_token": "access-1", "token_type": "bearer"}"#
     return (Data(body.utf8), httpResponse(request, status: 200))
   }
 }

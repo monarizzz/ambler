@@ -7,8 +7,7 @@ final class LoginViewModelTests {
   /// 本物のトークンに触れないように、テストごとに別の名前で保存する
   private let tokensRepository = LoginTokensRepository(
     service: "me.monelog.ambler.tests.\(UUID().uuidString)")
-  private let tokens = LoginTokens(
-    clientId: "client-1", accessToken: "access-1", refreshToken: "refresh-1", expiresAt: Date())
+  private let tokens = LoginTokens(accessToken: "access-1")
 
   isolated deinit {
     try? tokensRepository.delete()
