@@ -24,8 +24,43 @@ Cloudflare Access の Managed OAuth（ベータ）を使う。普段のブラウ
 
 - トークンはキーチェーンに保存する。ウィジェットとの共有は、ウィジェットを作るとき（#595）に試す
   - 今の簡易な署名（証明書なし）では、ビルドし直すと別のアプリと見なされ、前に保存したトークンを読めない。そのときは未ログインとして扱う
-- アクセストークンが切れたら、アプリがリフレッシュトークンで更新する。リフレッシュトークンも新しくなるので、毎回保存し直す
+- API を呼ぶ直前に期限を見て、残り 1 分を切っていたら、アプリがリフレッシュトークンで更新する。リフレッシュトークンも新しくなるので、毎回保存し直す
 - 更新に失敗したら、ログインが切れた状態にし、ブラウザでのログインからやり直す
+
+### 通信の流れ
+
+```mermaid
+sequenceDiagram
+  participant App as Mac アプリ
+  participant Browser as ブラウザ
+  participant Access as Cloudflare Access
+  participant API
+
+  Note over App,Access: ログイン
+  App->>Browser: ログイン画面を開く
+  Browser->>Access: Google でログイン
+  Access-->>Browser: 認可コード
+  Browser-->>App: 認可コード（127.0.0.1 に戻る）
+  App->>Access: 認可コード
+  Access-->>App: アクセストークン A1・リフレッシュトークン R1
+  Note over App: キーチェーンに保存
+
+  Note over App,API: API を呼ぶ
+  App->>Access: A1 を付けて呼ぶ
+  Access->>API: A1 が正しければ通す
+  API-->>App: 応答
+
+  Note over App,Access: API を呼ぶ直前に、A1 の期限（15 分）まで残り 1 分を切っていたら更新
+  App->>Access: R1（ブラウザは開かない）
+  Access-->>App: アクセストークン A2・リフレッシュトークン R2
+  Note over App: キーチェーンに保存し直す
+```
+
+- アクセストークン: API を呼ぶたびに付ける。切れたまま呼ぶと、Access が 401 を返し、API には届かない
+- リフレッシュトークン: 新しいトークンをもらうときに、Access にだけ送る
+- 認可コード: ログインできたことを示す、1 回だけ使える値。トークンに交換する
+
+### 確かめたこと
 
 stg で確かめたこと（2026-12-28、Swift の確認用アプリと Chrome）:
 

@@ -9,7 +9,7 @@ apps/mac/
 ├── Ambler/           … 起動と、API の接続先（`APIEnvironment.swift`）
 │   ├── ActiveWork/   … 計測の画面・ViewModel・型・Repository
 │   ├── Labels/       … ラベルの部品・ViewModel・型・Repository
-│   └── Login/        … ログインの操作・ViewModel・型・Repository・ブラウザからの受け取り・トークンの保存
+│   └── Login/        … ログインの操作・ViewModel・型・Repository・ブラウザからの受け取り・トークンの保存と更新
 ├── AmblerTests/
 └── APIClient/        … API を呼ぶコードのパッケージ
 ```
