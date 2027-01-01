@@ -51,6 +51,20 @@ pnpm install
 
 各アプリの準備は、それぞれの README を参照してください。
 
+### 【お試し】push したときに Codex でレビューする
+
+`git push` すると、手元の Codex CLI が裏でレビューします。push は待たず、指摘があっても止まりません。
+使うには、Codex CLI にログインしたうえで、次を 1 回実行します。
+
+```bash
+git config core.hooksPath .githooks
+```
+
+- 結果: `.git/codex-review/<ブランチ名>.md`（`/` は `-` になる）。終わると Mac の通知が出る
+- 対象外: `main`・`release` への push
+- 1 回だけ飛ばす: `git push --no-verify`
+- やめる: `git config --unset core.hooksPath`
+
 ## 開発
 
 `dev` `build` `typecheck` `test` は web と server の両方を対象にする。
