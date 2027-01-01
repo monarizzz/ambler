@@ -138,6 +138,12 @@ nonisolated extension StubResponse {
       }
       """)
 
+  static let alreadyFinished = StubResponse(
+    status: .conflict,
+    body: """
+      {"error": {"code": "ACTIVE_WORK_ALREADY_FINISHED", "message": "終了しています", "fields": {}}}
+      """)
+
   static let deleted = StubResponse(status: .noContent, body: "")
 
   static let notFound = StubResponse(
@@ -164,5 +170,32 @@ extension ActiveWorkRepository {
   /// 通信せずに、決めた応答を返す Repository
   static func stub(_ transport: StubTransport = .activeWork()) -> ActiveWorkRepository {
     ActiveWorkRepository(client: Client.stub(transport))
+  }
+}
+
+extension URL {
+  /// テストごとに別の、まだ無いファイル
+  static func temporaryFile() -> URL {
+    .temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+  }
+}
+
+extension UnsentWorkRepository {
+  /// 通信せずに、決めた応答を返す Repository
+  static func stub(
+    _ transport: StubTransport = .activeWork(), fileURL: URL = .temporaryFile()
+  ) -> UnsentWorkRepository {
+    UnsentWorkRepository(activeWorkRepository: .stub(transport), fileURL: fileURL)
+  }
+}
+
+extension ActiveWorkViewModel {
+  /// 通信せずに、決めた応答を返す ViewModel
+  static func stub(
+    _ transport: StubTransport = .activeWork(), fileURL: URL = .temporaryFile()
+  ) -> ActiveWorkViewModel {
+    ActiveWorkViewModel(
+      repository: .stub(transport),
+      unsentWorkRepository: .stub(transport, fileURL: fileURL))
   }
 }

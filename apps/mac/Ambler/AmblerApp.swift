@@ -1,4 +1,5 @@
 import APIClient
+import Network
 import SwiftUI
 
 @main
@@ -28,11 +29,19 @@ struct AmblerApp: App {
         .environment(loginViewModel)
         .task { await labelViewModel.load() }
         .task { await activeWorkViewModel.resume() }
+        .task { await activeWorkViewModel.resend() }
+        .task {
+          // 最初に届くのは今の状態で、開いたときの送り直しと重なるので除く
+          for await path in NWPathMonitor().dropFirst() where path.status == .satisfied {
+            await activeWorkViewModel.resend()
+          }
+        }
         .onChange(of: loginViewModel.status) { _, status in
           // ログインする前は読み込めていないので、読み込み直す
           guard case .loggedIn = status else { return }
           Task { await labelViewModel.load() }
           Task { await activeWorkViewModel.resume() }
+          Task { await activeWorkViewModel.resend() }
         }
         .alert(
           "ログインできませんでした",

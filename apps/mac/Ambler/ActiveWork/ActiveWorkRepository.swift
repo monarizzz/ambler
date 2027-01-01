@@ -5,18 +5,18 @@ import Foundation
 struct ActiveWorkRepository {
   let client: any APIProtocol
 
-  /// 計測中の記録を取る。いくつかあれば、開始が最も新しいものを返す。無ければ nil
-  func getActiveWork() async throws -> ActiveWork? {
-    // API は、開始が新しい順に返す
-    guard let activeWork = try await client.listActiveWorks().ok.body.json.first else { return nil }
-    guard let id = UUID(uuidString: activeWork.id) else {
-      throw ActiveWorkRepositoryError.invalidId
+  /// 計測中の記録を、開始が新しい順にすべて取る
+  func getActiveWorks() async throws -> [ActiveWork] {
+    try await client.listActiveWorks().ok.body.json.map { activeWork in
+      guard let id = UUID(uuidString: activeWork.id) else {
+        throw ActiveWorkRepositoryError.invalidId
+      }
+      return ActiveWork(
+        id: id,
+        startedAt: activeWork.startedAt,
+        label: activeWork.label.map { Label(id: $0.id, name: $0.name) }
+      )
     }
-    return ActiveWork(
-      id: id,
-      startedAt: activeWork.startedAt,
-      label: activeWork.label.map { Label(id: $0.id, name: $0.name) }
-    )
   }
 
   /// 計測の開始を送る
@@ -30,8 +30,8 @@ struct ActiveWorkRepository {
         )))
 
     switch output {
-    // 200 は、同じ ID の計測がすでに届いているとき
-    case .ok, .created:
+    // 200 は、同じ ID の計測がすでに届いているとき。409 は、届いたあとにほかの画面で終えているとき
+    case .ok, .created, .conflict:
       return
     default:
       throw ActiveWorkRepositoryError.startFailed

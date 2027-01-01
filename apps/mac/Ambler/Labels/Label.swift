@@ -1,5 +1,5 @@
 /// 作業記録に付けるラベル
-struct Label: Identifiable, Hashable {
+struct Label: Codable, Identifiable, Hashable {
   let id: String
   let name: String
 }

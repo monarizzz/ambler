@@ -5,8 +5,6 @@ struct StoppedContent: View {
   @Binding var startedAt: Date
   @Binding var endedAt: Date
   @Binding var label: Label?
-  let isSubmitting: Bool
-  let isSubmitFailed: Bool
   let isDiscarding: Bool
   let isDiscardFailed: Bool
   let onSubmit: (String) -> Void
@@ -40,18 +38,12 @@ struct StoppedContent: View {
         isPresented: $isDiscardAlertPresented, message: "計測した時間と一言は残りません。",
         onDiscard: onDiscard)
     }
-    .disabled(isSubmitting || isDiscarding)
+    .disabled(isDiscarding)
     // 出たときに上の部品が動かないように、場所はいつも空けておく
-    Text(failureMessage ?? " ")
+    Text("捨てられませんでした。もう一度お試しください")
       .foregroundStyle(.secondary)
-      .accessibilityHidden(failureMessage == nil)
-  }
-
-  /// 送れなかったことや、捨てられなかったことの知らせ。無ければ nil
-  private var failureMessage: String? {
-    if isDiscardFailed { return "捨てられませんでした。もう一度お試しください" }
-    if isSubmitFailed { return "送れませんでした。もう一度「送る」を押してください" }
-    return nil
+      .opacity(isDiscardFailed ? 1 : 0)
+      .accessibilityHidden(!isDiscardFailed)
   }
 }
 
@@ -62,7 +54,7 @@ struct StoppedContent: View {
   VStack {
     StoppedContent(
       startedAt: $startedAt, endedAt: $endedAt, label: $label,
-      isSubmitting: false, isSubmitFailed: true, isDiscarding: false, isDiscardFailed: false,
+      isDiscarding: false, isDiscardFailed: true,
       onSubmit: { _ in }, onDiscard: {})
   }
   .environment(LabelViewModel(status: .loaded(Label.samples)))

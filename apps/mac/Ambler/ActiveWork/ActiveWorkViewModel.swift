@@ -13,38 +13,55 @@ final class ActiveWorkViewModel {
     case stopped(ActiveWork, endedAt: Date)
   }
 
-  private(set) var status: Status = .notStarted
+  private(set) var status: Status
   /// 計測中の記録があるかを確かめられなかったか
   private(set) var isResumeFailed = false
-  /// 今の計測の開始を API に送れなかったか
-  private(set) var isStartFailed = false
-  /// 入力した内容を送っている途中か
-  private(set) var isSubmitting = false
-  /// 入力した内容を送れなかったか
-  private(set) var isSubmitFailed = false
   /// 計測を捨てている途中か
   private(set) var isDiscarding = false
   /// 計測を捨てられなかったか
   private(set) var isDiscardFailed = false
   private let repository: ActiveWorkRepository
-  /// 最後に始めた計測の、開始を送る処理
-  private var startTask: Task<Void, any Error>?
+  private let unsentWorkRepository: UnsentWorkRepository
 
-  init(repository: ActiveWorkRepository = ActiveWorkRepository(client: Client.current())) {
+  /// 開始が届いていない計測が手元に残っていれば、その続きから計測中にする
+  init(
+    repository: ActiveWorkRepository = ActiveWorkRepository(client: Client.current()),
+    unsentWorkRepository: UnsentWorkRepository? = nil
+  ) {
+    let unsentWorkRepository =
+      unsentWorkRepository ?? UnsentWorkRepository(activeWorkRepository: repository)
     self.repository = repository
+    self.unsentWorkRepository = unsentWorkRepository
+
+    let activeWork = unsentWorkRepository.unsentWorks.last { $0.finish == nil }?.activeWork
+    status = activeWork.map(Status.doing) ?? .notStarted
+  }
+
+  /// 計測が届いたかどうか
+  var sendStatus: UnsentWorkRepository.Status { unsentWorkRepository.status }
+
+  /// 届いていない計測があれば送り直す
+  func resend() async {
+    await unsentWorkRepository.sendAll()
+  }
+
+  /// 届いたことの知らせを閉じる
+  func dismissSent() {
+    unsentWorkRepository.dismissSent()
   }
 
   /// API に計測中の記録があれば、その続きから計測中にする。計測前でなければ何もしない
   func resume() async {
     guard status == .notStarted else { return }
     isResumeFailed = false
+    // 終えたことが届いていない計測は、API では計測中のままなので除く
+    let unsentIds = Set(unsentWorkRepository.unsentWorks.map(\.id))
 
     do {
-      let activeWork = try await repository.getActiveWork()
+      let activeWork = try await repository.getActiveWorks().first { !unsentIds.contains($0.id) }
       // 確かめている間に始めていたら、始めた計測を優先する
       guard status == .notStarted, let activeWork else { return }
       status = .doing(activeWork)
-      isStartFailed = false
     } catch {
       if status == .notStarted { isResumeFailed = true }
     }
@@ -54,25 +71,15 @@ final class ActiveWorkViewModel {
   func start(label: Label?) async {
     let activeWork = ActiveWork(id: UUID(), startedAt: Date(), label: label)
     status = .doing(activeWork)
-    isStartFailed = false
     isResumeFailed = false
     isDiscardFailed = false
-
-    let task = Task { try await repository.startActiveWork(activeWork) }
-    startTask = task
-    do {
-      try await task.value
-    } catch {
-      // 送っている間に次の計測を始めていたら、前の計測の失敗は出さない
-      if currentId == activeWork.id { isStartFailed = true }
-    }
+    await unsentWorkRepository.send(UnsentWork(activeWork: activeWork, finish: nil))
   }
 
   /// 計測を止める。計測中でないときと、捨てている途中は何もしない
   func stop() {
     guard case .doing(let activeWork) = status, !isDiscarding else { return }
     status = .stopped(activeWork, endedAt: Date())
-    isSubmitFailed = false
     isDiscardFailed = false
   }
 
@@ -96,41 +103,34 @@ final class ActiveWorkViewModel {
     status = .stopped(activeWork, endedAt: endedAt)
   }
 
-  /// 入力した内容を作業記録として送り、計測前に戻す。計測を止めていなければ何もしない。
-  /// 送れなかったときは、記録を失わないように入力画面に残す
+  /// 入力した内容を作業記録として送る。届くのを待たずに計測前に戻す。
+  /// 計測を止めていないときと、捨てている途中は何もしない
   func submit(title: String) async {
-    guard case .stopped(let activeWork, let endedAt) = status, !isSubmitting, !isDiscarding
-    else { return }
-    isSubmitting = true
-    isSubmitFailed = false
+    guard case .stopped(let activeWork, let endedAt) = status, !isDiscarding else { return }
+    status = .notStarted
     isDiscardFailed = false
-    defer { isSubmitting = false }
-
-    do {
-      try await repository.finishActiveWork(
-        activeWork, endedAt: endedAt, title: title.isEmpty ? nil : title)
-      status = .notStarted
-    } catch {
-      isSubmitFailed = true
-    }
+    let finish = UnsentWork.Finish(endedAt: endedAt, title: title.isEmpty ? nil : title)
+    await unsentWorkRepository.send(UnsentWork(activeWork: activeWork, finish: finish))
   }
 
-  /// 計測を作業記録として残さずに捨て、計測前に戻す。計測前と、送っている途中は何もしない。
+  /// 計測を作業記録として残さずに捨て、計測前に戻す。計測前は何もしない。
   /// 捨てられなかったときは、次に開いたときに復活しないように、今の画面に残す
   func discard() async {
-    guard let currentId, !isSubmitting, !isDiscarding else { return }
+    guard let currentId, !isDiscarding else { return }
     isDiscarding = true
     isDiscardFailed = false
-    isSubmitFailed = false
-    defer { isDiscarding = false }
 
-    // 開始があとから届いて計測が残らないように、送り終えるのを待つ
-    _ = await startTask?.result
+    // 開始があとから届いて計測が残らないように、送り終えるのを待ち、捨て終わるまで送らない
+    await unsentWorkRepository.hold(id: currentId)
     do {
       try await repository.deleteActiveWork(id: currentId)
+      unsentWorkRepository.removeHeld()
       status = .notStarted
+      isDiscarding = false
     } catch {
       isDiscardFailed = true
+      isDiscarding = false
+      await unsentWorkRepository.releaseHeld()
     }
   }
 
