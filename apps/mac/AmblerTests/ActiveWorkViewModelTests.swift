@@ -277,6 +277,83 @@ struct ActiveWorkViewModelTests {
     #expect(!viewModel.isSubmitFailed)
   }
 
+  @Test("計測中に捨てると、作業記録として送らずに計測前に戻る")
+  func discardsWhileDoing() async {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel(repository: .stub(transport))
+    await viewModel.start(label: label)
+
+    await viewModel.discard()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(await transport.sent.map(\.operationID) == ["startActiveWork", "deleteActiveWork"])
+  }
+
+  @Test("止めたあとに捨てると、作業記録として送らずに計測前に戻る")
+  func discardsAfterStop() async throws {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel(repository: .stub(transport))
+    _ = try await stop(viewModel)
+
+    await viewModel.discard()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(await transport.sent.map(\.operationID) == ["startActiveWork", "deleteActiveWork"])
+  }
+
+  @Test("捨てられなければ今の計測を残して失敗が分かり、もう一度捨てると計測前に戻る")
+  func keepsStatusUntilDiscarded() async throws {
+    let viewModel = ActiveWorkViewModel(
+      repository: .stub(.activeWork(delete: [.unauthorized, .deleted])))
+    let (activeWork, endedAt) = try await stop(viewModel)
+
+    await viewModel.discard()
+
+    #expect(viewModel.status == .stopped(activeWork, endedAt: endedAt))
+    #expect(viewModel.isDiscardFailed)
+
+    await viewModel.discard()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(!viewModel.isDiscardFailed)
+  }
+
+  @Test("計測前に捨てようとしても、何も送らない")
+  func ignoresDiscardBeforeStart() async {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel(repository: .stub(transport))
+
+    await viewModel.discard()
+
+    #expect(viewModel.status == .notStarted)
+    #expect(await transport.sent.isEmpty)
+  }
+
+  @Test("開始を送っている間に捨てると、送り終えてから捨てる。その間は止められない")
+  func waitsForStartBeforeDiscard() async throws {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel(repository: .stub(transport))
+    await transport.hold("startActiveWork")
+    let starting = Task { await viewModel.start(label: label) }
+    await transport.waitUntilHeld()
+
+    let discarding = Task { await viewModel.discard() }
+    while !viewModel.isDiscarding { await Task.yield() }
+    viewModel.stop()
+    // 待たずに送っていれば、この間に届く
+    try await Task.sleep(for: .milliseconds(100))
+
+    #expect(doingActiveWork(viewModel) != nil)
+    #expect(await transport.sent.map(\.operationID) == ["startActiveWork"])
+
+    await transport.release()
+    await starting.value
+    await discarding.value
+
+    #expect(viewModel.status == .notStarted)
+    #expect(await transport.sent.map(\.operationID) == ["startActiveWork", "deleteActiveWork"])
+  }
+
   /// ラベルを付けて始めてから止め、止めた記録と終了時刻を返す
   private func stop(_ viewModel: ActiveWorkViewModel) async throws -> (ActiveWork, endedAt: Date) {
     await viewModel.start(label: label)

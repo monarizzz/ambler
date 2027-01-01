@@ -4,7 +4,13 @@ import SwiftUI
 struct DoingContent: View {
   let activeWork: ActiveWork
   let isStartFailed: Bool
+  let isDiscarding: Bool
+  let isDiscardFailed: Bool
   let onStop: () -> Void
+  let onDiscard: () -> Void
+
+  /// 捨てる前に確かめるダイアログを出しているか
+  @State private var isDiscardAlertPresented = false
 
   var body: some View {
     Text("計測中")
@@ -15,14 +21,30 @@ struct DoingContent: View {
       let elapsed = Duration.seconds(context.date.timeIntervalSince(activeWork.startedAt))
       Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
     }
-    Button("おしまい") {
-      onStop()
+    Group {
+      Button("おしまい") {
+        onStop()
+      }
+      Button("捨てる", systemImage: "trash") {
+        isDiscardAlertPresented = true
+      }
+      .buttonStyle(.borderless)
+      .discardAlert(
+        isPresented: $isDiscardAlertPresented, message: "計測した時間は残りません。",
+        onDiscard: onDiscard)
     }
+    .disabled(isDiscarding)
     // 出たときに上の部品が動かないように、場所はいつも空けておく
-    Text("開始を送れませんでした。計測は続いています")
+    Text(failureMessage ?? " ")
       .foregroundStyle(.secondary)
-      .opacity(isStartFailed ? 1 : 0)
-      .accessibilityHidden(!isStartFailed)
+      .accessibilityHidden(failureMessage == nil)
+  }
+
+  /// 送れなかったことや、捨てられなかったことの知らせ。無ければ nil
+  private var failureMessage: String? {
+    if isDiscardFailed { return "捨てられませんでした。計測は続いています" }
+    if isStartFailed { return "開始を送れませんでした。計測は続いています" }
+    return nil
   }
 }
 
@@ -30,7 +52,8 @@ struct DoingContent: View {
   VStack {
     DoingContent(
       activeWork: ActiveWork(id: UUID(), startedAt: Date(), label: Label.samples[0]),
-      isStartFailed: false, onStop: {})
+      isStartFailed: false, isDiscarding: false, isDiscardFailed: false,
+      onStop: {}, onDiscard: {})
   }
 }
 
@@ -38,6 +61,16 @@ struct DoingContent: View {
   VStack {
     DoingContent(
       activeWork: ActiveWork(id: UUID(), startedAt: Date(), label: Label.samples[0]),
-      isStartFailed: true, onStop: {})
+      isStartFailed: true, isDiscarding: false, isDiscardFailed: false,
+      onStop: {}, onDiscard: {})
+  }
+}
+
+#Preview("捨てられなかった") {
+  VStack {
+    DoingContent(
+      activeWork: ActiveWork(id: UUID(), startedAt: Date(), label: Label.samples[0]),
+      isStartFailed: false, isDiscarding: false, isDiscardFailed: true,
+      onStop: {}, onDiscard: {})
   }
 }

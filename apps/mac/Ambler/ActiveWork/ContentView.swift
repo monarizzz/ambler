@@ -21,9 +21,12 @@ struct ContentView: View {
         LoginNotice(viewModel: loginViewModel)
         DoingContent(
           activeWork: activeWork,
-          // ログインが切れて送れなかったときは、ログインの 1 行だけを出す
+          // ログインが切れて送れなかったときと捨てられなかったときは、ログインの 1 行だけを出す
           isStartFailed: viewModel.isStartFailed && !loginViewModel.shouldLogIn,
-          onStop: viewModel.stop
+          isDiscarding: viewModel.isDiscarding,
+          isDiscardFailed: viewModel.isDiscardFailed && !loginViewModel.shouldLogIn,
+          onStop: viewModel.stop,
+          onDiscard: { Task { await viewModel.discard() } }
         )
       case .stopped(let activeWork, let endedAt):
         StoppedContent(
@@ -32,7 +35,10 @@ struct ContentView: View {
           label: Binding(get: { activeWork.label }, set: viewModel.updateLabel),
           isSubmitting: viewModel.isSubmitting,
           isSubmitFailed: viewModel.isSubmitFailed,
-          onSubmit: { title in Task { await viewModel.submit(title: title) } }
+          isDiscarding: viewModel.isDiscarding,
+          isDiscardFailed: viewModel.isDiscardFailed,
+          onSubmit: { title in Task { await viewModel.submit(title: title) } },
+          onDiscard: { Task { await viewModel.discard() } }
         )
       }
     }
