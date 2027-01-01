@@ -32,17 +32,43 @@ fail() {
   exit 1
 }
 
+# 標準入力の内容でレビューを投稿し、URL を出す
+post_review() {
+  gh api "repos/{owner}/{repo}/pulls/$1/reviews" --input - --jq .html_url 2>>"$log"
+}
+
+# 行へのコメントを本文に移す。宛先の変更や force push で、コミットや行が PR に無くなると投稿できないため
+# shellcheck disable=SC2016
+move_comments_to_body='{
+  event,
+  body: ([.body] + [.comments[] | "`\(.path):\(.start_line // .line)`\n\n\(.body)"] | join("\n\n"))
+}'
+
+# PR の宛先と違うブランチとの差分をレビューしていたら、そのことを書く（PR を作る前の推測が外れたとき）
+# shellcheck disable=SC2016
+note_other_base='
+  .base as $base
+  | if $base == $pr_base then . else .body |= sub("(?<commit>\\*\\*コミット:\\*\\* `[0-9a-f]+`)"; "\(.commit)（`\($base)` との差分をレビュー）") end
+  | del(.base)
+'
+
 # まだ投稿していない結果を、すべて PR のレビューとして投稿する。最後のレビューの URL を posted_url に入れる。PR が無ければ失敗を返す
 post_results() {
-  local pr file
-  pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty' 2>>"$log")
+  local pr pr_base file review url failed=
+  read -r pr pr_base < <(gh pr list --head "$branch" --state open --json number,baseRefName --jq '.[0] // empty | "\(.number) \(.baseRefName)"' 2>>"$log")
   [[ -n $pr ]] || return 1
   for file in "$out_dir"/*.json; do
     [[ -e $file && ! -e $file.posted ]] || continue
-    posted_url=$(gh api "repos/{owner}/{repo}/pulls/$pr/reviews" --input "$file" --jq .html_url 2>>"$log") ||
-      fail "PR に投稿できませんでした"
-    touch "$file.posted"
+    review=$(jq --arg pr_base "origin/$pr_base" "$note_other_base" "$file" 2>>"$log")
+    if url=$(post_review "$pr" <<<"$review") || url=$(jq "$move_comments_to_body" <<<"$review" | post_review "$pr"); then
+      posted_url=$url
+      touch "$file.posted"
+    else
+      # 残りの結果は投稿する。この結果は次の push でもう一度試す
+      failed=1
+    fi
   done
+  [[ -z $failed ]] || fail "PR に投稿できない結果がありました"
 }
 
 # pre-push は push が終わる前に動くので、リモートに届くまで待つ。届かなければ（拒否・--dry-run）レビューしない

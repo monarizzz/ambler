@@ -1,8 +1,10 @@
 // codex review の出力を、GitHub の PR レビューを作る API の入力にする。指摘は該当行へのコメントにする。
+// base は API の項目ではなく、投稿するときに PR の宛先と比べるために入れる
 // 使い方: node build-review.mjs <codex review の出力> <コミット> <比べた相手>（レビューした worktree の中で実行する）
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const SIGNATURE = "🤖 Codex（ローカル）";
 const BADGE_COLORS = { P0: "red", P1: "orange", P2: "yellow" };
@@ -94,14 +96,15 @@ export const buildReview = ({ result, diff, sha, base }) => {
   const body = [
     "### 💡 Codex のレビュー",
     summary,
-    `**コミット:** \`${sha.slice(0, 10)}\` ・ **比べた相手:** \`${base}\``,
+    `**コミット:** \`${sha.slice(0, 10)}\``,
     ...others,
     SIGNATURE,
   ].join("\n\n");
-  return { commit_id: sha, event: "COMMENT", body, comments };
+  return { commit_id: sha, event: "COMMENT", body, comments, base };
 };
 
-if (import.meta.main) {
+// テストから読み込んだときは動かさない
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [resultPath, sha, base] = process.argv.slice(2);
   const result = readFileSync(resultPath, "utf8");
   const diff = execFileSync(
