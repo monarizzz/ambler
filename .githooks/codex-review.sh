@@ -1,7 +1,7 @@
 #!/bin/bash
 # 【お試し】pre-push から呼ばれ、push したコミットを Codex にレビューさせる。
 # 使い方: codex-review.sh <ブランチ名> <コミット>
-# 結果: PR のコメントと、<本体の .git>/codex-review/<ブランチ名>/<日時>-<コミット>.md
+# 結果: PR のレビューと、<本体の .git>/codex-review/<ブランチ名>/<日時>-<コミット>.md
 
 set -u
 branch=$1
@@ -32,14 +32,15 @@ fail() {
   exit 1
 }
 
-# まだ投稿していない結果を、すべて PR にコメントする。最後のコメントの URL を posted_url に入れる。PR が無ければ失敗を返す
+# まだ投稿していない結果を、すべて PR のレビューとして投稿する。最後のレビューの URL を posted_url に入れる。PR が無ければ失敗を返す
 post_results() {
   local pr file
   pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty' 2>>"$log")
   [[ -n $pr ]] || return 1
-  for file in "$out_dir"/*.md; do
+  for file in "$out_dir"/*.json; do
     [[ -e $file && ! -e $file.posted ]] || continue
-    posted_url=$(gh pr comment "$pr" --body-file "$file" 2>>"$log") || fail "PR にコメントできませんでした"
+    posted_url=$(gh api "repos/{owner}/{repo}/pulls/$pr/reviews" --input "$file" --jq .html_url 2>>"$log") ||
+      fail "PR に投稿できませんでした"
     touch "$file.posted"
   done
 }
@@ -70,6 +71,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 git worktree add --quiet --detach "$tmp/src" "$sha" 2>>"$log" || fail "worktree を作れませんでした"
+cp "$hooks_dir/build-review.mjs" "$tmp/" || fail "build-review.mjs をコピーできませんでした"
 cd "$tmp/src" || fail "worktree に移れませんでした"
 
 # PR があれば、その宛先と比べる
@@ -95,21 +97,20 @@ fi
 
 codex review --base "$base" >"$tmp/result" 2>>"$log" || fail "codex review が失敗しました"
 
-# 一時フォルダーのパスは消して、リポジトリからのパスにする。
-# @ の後ろに見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
-repo_url=$(gh repo view --json url --jq .url 2>>"$log")
-sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" -e 's/@/@​/g' "$tmp/result" |
-  awk -v sha="$sha" -v base="$base" -v repo_url="$repo_url" -f "$hooks_dir/format-review.awk" >"$result"
+# 一時フォルダーのパスは消して、リポジトリからのパスにする
+sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" "$tmp/result" >"$result"
+node "$tmp/build-review.mjs" "$result" "$sha" "$base" >"$tmp/review.json" 2>>"$log" || fail "結果を投稿する形にできませんでした"
+mv "$tmp/review.json" "${result%.md}.json"
 
 title="Codex のレビューが終わりました"
-if post_results; then
-  notify "$title" "$branch" "$posted_url"
-  exit 0
+if ! post_results; then
+  # PR を作る前に push したときのために、10 分だけ PR ができるのを待つ。間に合わなければ次の push で投稿する
+  notify "$title" "${branch}（PR ができたら投稿します）"
+  for _ in {1..20}; do
+    sleep 30
+    post_results && break
+  done
 fi
-
-# PR を作る前に push したときのために、10 分だけ PR ができるのを待つ。間に合わなければ次の push で投稿する
-notify "$title" "${branch}（PR ができたらコメントします）"
-for _ in {1..20}; do
-  sleep 30
-  post_results && break
-done
+if [[ -n $posted_url ]]; then
+  notify "$title" "$branch" "$posted_url"
+fi
