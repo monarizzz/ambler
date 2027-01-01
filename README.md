@@ -54,13 +54,14 @@ pnpm install
 ### 【お試し】push したときに Codex でレビューする
 
 `git push` すると、手元の Codex CLI が裏でレビューします。push は待たず、指摘があっても止まりません。
-使うには、Codex CLI にログインしたうえで、次を 1 回実行します。
+使うには、Codex CLI にログインしたうえで、次を 1 回だけ実行します。
 
 ```bash
+brew install terminal-notifier # レビューが終わったことの通知に使う
 git config core.hooksPath .githooks
 ```
 
-- 結果: PR のコメントに毎回残る。手元の `.git/codex-review/<ブランチ名>/` にも残る。終わると Mac の通知が出る
+- 結果: PR のコメントに毎回残る。手元の `.git/codex-review/<ブランチ名>/` にも残る。終わると Mac の通知が出て、クリックするとコメントが開く
   - PR を作る前に push した分は、10 分以内に PR を作るか、次に push したときに投稿する
 - 指摘が妥当かは人が判断する
 - 対象外: `main`・`release` への push

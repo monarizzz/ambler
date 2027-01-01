@@ -6,6 +6,8 @@
 set -u
 branch=$1
 sha=$2
+posted_url=
+hooks_dir=$(cd "$(dirname "$0")" && pwd)
 
 repo=$(git rev-parse --path-format=absolute --git-common-dir)
 # フックから引き継ぐ GIT_DIR などが残っていると、下で作る worktree ではなく元の場所を見てしまう
@@ -18,8 +20,10 @@ log=$out_dir/review.log
 pid_file=$out_dir/review.pid
 mkdir -p "$out_dir"
 
+# 使い方: notify <題> <本文> [クリックで開く URL]
 notify() {
-  osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "$2" >/dev/null 2>&1
+  command -v terminal-notifier >/dev/null || return 0
+  terminal-notifier -title "$1" -message "$2" -group "codex-review-$branch" ${3:+-open "$3"} >/dev/null 2>>"$log"
 }
 
 fail() {
@@ -28,14 +32,14 @@ fail() {
   exit 1
 }
 
-# まだ投稿していない結果を、すべて PR にコメントする。PR が無ければ失敗を返す
+# まだ投稿していない結果を、すべて PR にコメントする。最後のコメントの URL を posted_url に入れる。PR が無ければ失敗を返す
 post_results() {
   local pr file
   pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty' 2>>"$log")
   [[ -n $pr ]] || return 1
   for file in "$out_dir"/*.md; do
     [[ -e $file && ! -e $file.posted ]] || continue
-    gh pr comment "$pr" --body-file "$file" >/dev/null 2>>"$log" || fail "PR にコメントできませんでした"
+    posted_url=$(gh pr comment "$pr" --body-file "$file" 2>>"$log") || fail "PR にコメントできませんでした"
     touch "$file.posted"
   done
 }
@@ -93,20 +97,19 @@ codex review --base "$base" >"$tmp/result" 2>>"$log" || fail "codex review が�
 
 # 一時フォルダーのパスは消して、リポジトリからのパスにする。
 # @ の後ろに見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
-{
-  echo "## 【お試し】手元の Codex のレビュー"
-  echo
-  echo "- コミット: $sha"
-  echo "- 比べた相手: $base"
-  echo
-  sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" -e 's/@/@​/g' "$tmp/result"
-  echo
-  echo "🤖 Codex（手元）"
-} >"$result"
-notify "Codex のレビューが終わりました" "$branch"
+repo_url=$(gh repo view --json url --jq .url 2>>"$log")
+sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" -e 's/@/@​/g' "$tmp/result" |
+  awk -v sha="$sha" -v base="$base" -v repo_url="$repo_url" -f "$hooks_dir/format-review.awk" >"$result"
+
+title="Codex のレビューが終わりました"
+if post_results; then
+  notify "$title" "$branch" "$posted_url"
+  exit 0
+fi
 
 # PR を作る前に push したときのために、10 分だけ PR ができるのを待つ。間に合わなければ次の push で投稿する
+notify "$title" "${branch}（PR ができたらコメントします）"
 for _ in {1..20}; do
-  post_results && break
   sleep 30
+  post_results && break
 done
