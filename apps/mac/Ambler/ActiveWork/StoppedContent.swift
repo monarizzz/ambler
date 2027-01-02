@@ -32,18 +32,20 @@ struct StoppedContent: View {
       .accessibilityHidden(message == nil)
   }
 
+  /// 0 時をまたいだ作業は、時刻だけではどの日か分からないので、日付も出す
+  private var isDateShown: Bool {
+    !Calendar.current.isDate(startedAt, inSameDayAs: endedAt)
+  }
+
   private var card: some View {
     VStack(alignment: .leading, spacing: 24) {
       HStack(spacing: 12) {
         LabelSelect(label: $label, isInCard: true)
         Spacer(minLength: 0)
-        // 0 時をまたいだ作業も直せるように、時刻だけでなく日付も出す
-        DatePicker("開始", selection: $startedAt, in: ...endedAt)
-          .modifier(TimeField())
+        TimeField(title: "開始", date: $startedAt, isDateShown: isDateShown)
         Text("–")
           .foregroundStyle(Color.appTextMuted)
-        DatePicker("終了", selection: $endedAt, in: startedAt...)
-          .modifier(TimeField())
+        TimeField(title: "終了", date: $endedAt, isDateShown: isDateShown)
       }
       VStack(alignment: .leading, spacing: 8) {
         Text("何をしたか")
@@ -109,17 +111,6 @@ struct StoppedContent: View {
     if isTimeRangeInvalid { return "開始時間は終了時間より前にしてください" }
     if isDiscardFailed { return "捨てられませんでした。もう一度お試しください" }
     return nil
-  }
-}
-
-/// 枠の中の時刻の欄。標準の欄に枠があるので、デザインの塗りは重ねない
-private struct TimeField: ViewModifier {
-  func body(content: Content) -> some View {
-    content
-      .labelsHidden()
-      .datePickerStyle(.field)
-      .font(.system(size: 14, weight: .medium))
-      .fixedSize()
   }
 }
 
