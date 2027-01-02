@@ -99,6 +99,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           printf '%s' "$RESULT" > "$RUNNER_TEMP/result.json"
+          # 指摘が無ければ、PR の説明文に 👍 を付けるだけにする。総評は実行ログに残す
+          if jq -e '.findings | length == 0' "$RUNNER_TEMP/result.json" > /dev/null; then
+            jq -c . "$RUNNER_TEMP/result.json"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/reactions" -f content=+1 --silent
+            exit 0
+          fi
           git -c core.quotePath=false diff --no-ext-diff "$BASE_SHA...HEAD" > "$RUNNER_TEMP/review.diff"
           node .github/scripts/build-claude-review.mjs "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/review.diff" "$HEAD_SHA" "${MODEL}（${EFFORT}）" > "$RUNNER_TEMP/review.json"
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" --input "$RUNNER_TEMP/review.json" --jq .html_url
