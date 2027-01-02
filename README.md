@@ -62,8 +62,9 @@ git config core.hooksPath .githooks
 ```
 
 - 結果: PR のレビューとして、指摘の該当行に毎回残る。手元の `.git/codex-review/<ブランチ名>/` にも残る。終わると Mac の通知が出て、クリックするとレビューが開く
-  - PR を作る前に push した分は、10 分以内に PR を作るか、次に push したときに投稿する
 - 指摘が妥当かは人が判断する
+- 対象: Open の PR があるブランチへの push。PR が無いか Draft のときは、10 分以内に Open になればレビューする
+  - それより後に Open にしたときは、次に push するまでレビューしない
 - 対象外: `main`・`release` への push
 - 1 回だけ飛ばす: `git push --no-verify`
 - やめる: `git config --unset core.hooksPath`

@@ -29,7 +29,7 @@
     "test:server": "pnpm --filter server test",
     "test:mac": "pnpm --filter mac test",
     "test:storybook": "pnpm --filter web test:storybook",
-    "test:hooks": "node --test .githooks/build-review.test.mjs",
+    "test:hooks": "node --test .githooks/build-review.test.mjs .github/scripts/build-claude-review.test.mjs",
     "openapi:server": "pnpm --filter server openapi",
     "format": "prettier --write .",
     "format:mac": "pnpm --filter mac format",

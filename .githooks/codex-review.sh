@@ -44,7 +44,7 @@ move_comments_to_body='{
   body: ([.body] + [.comments[] | "`\(.path):\(.start_line // .line)`\n\n\(.body)"] | join("\n\n"))
 }'
 
-# PR の宛先と違うブランチとの差分をレビューしていたら、そのことを書く（PR を作る前の推測が外れたとき）
+# PR の宛先と違うブランチとの差分をレビューしていたら、そのことを書く（レビュー中に宛先が変わったとき）
 # shellcheck disable=SC2016
 note_other_base='
   .base as $base
@@ -86,7 +86,6 @@ fi
 echo $$ >"$pid_file"
 : >"$log"
 
-# レビュー中に手元でブランチを切り替えても影響しないように、push したコミットだけの worktree を作る
 tmp=$(mktemp -d) || fail "一時フォルダーを作れませんでした"
 cleanup() {
   cd "$repo" || return
@@ -96,27 +95,26 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 143' TERM INT
-git worktree add --quiet --detach "$tmp/src" "$sha" 2>>"$log" || fail "worktree を作れませんでした"
+# 待っているあいだに push した worktree が消されても動くように、先にコピーしておく
 cp "$hooks_dir/build-review.mjs" "$tmp/" || fail "build-review.mjs をコピーできませんでした"
-cd "$tmp/src" || fail "worktree に移れませんでした"
 
-# PR があれば、その宛先と比べる
-pr_base=$(gh pr list --head "$branch" --state open --json baseRefName --jq '.[0].baseRefName // empty' 2>>"$log")
-if [[ -n $pr_base ]] && git rev-parse --verify --quiet "origin/$pr_base" >/dev/null; then
-  base=origin/$pr_base
-else
-  # PR を作る前は宛先が分からない。子ブランチは親ブランチから切るので、差分のコミットが最も少ないリモートのブランチと比べる
-  base=origin/main
-  fewest=$(git rev-list --count "$base..$sha" 2>>"$log") || fail "$base と比べられませんでした"
-  while read -r ref; do
-    case "$ref" in origin | origin/HEAD | origin/main | origin/release | "origin/$branch") continue ;; esac
-    count=$(git rev-list --count "$ref..$sha")
-    if ((count > 0 && count < fewest)); then
-      base=$ref
-      fewest=$count
-    fi
-  done < <(git for-each-ref --format='%(refname:short)' refs/remotes/origin)
-fi
+# Open の PR だけをレビューする。push のあとに PR を作るときのために、10 分だけ待つ。Draft のままか、PR が無ければレビューしない
+pr_base=
+for _ in {1..20}; do
+  pr_base=$(gh pr list --head "$branch" --state open --json baseRefName,isDraft --jq 'map(select(.isDraft | not))[0].baseRefName // empty' 2>>"$log")
+  list_status=$?
+  [[ -n $pr_base ]] && break
+  sleep 30
+done
+# 取得に失敗したまま終わったときは、PR が無いのと区別して知らせる
+[[ $list_status == 0 ]] || fail "PR を取得できませんでした"
+[[ -n $pr_base ]] || exit 0
+base=origin/$pr_base
+git rev-parse --verify --quiet "$base" >/dev/null || fail "$base がありません"
+
+# レビュー中に手元でブランチを切り替えても影響しないように、push したコミットだけの worktree を作る
+git worktree add --quiet --detach "$tmp/src" "$sha" 2>>"$log" || fail "worktree を作れませんでした"
+cd "$tmp/src" || fail "worktree に移れませんでした"
 
 # 差分のコミットが無ければ、レビューするものが無い
 [[ $(git rev-list --count "$base..$sha") == 0 ]] && exit 0
@@ -125,18 +123,12 @@ codex review --base "$base" >"$tmp/result" 2>>"$log" || fail "codex review が�
 
 # 一時フォルダーのパスは消して、リポジトリからのパスにする
 sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" "$tmp/result" >"$result"
-node "$tmp/build-review.mjs" "$result" "$sha" "$base" >"$tmp/review.json" 2>>"$log" || fail "結果を投稿する形にできませんでした"
+node "$tmp/build-review.mjs" "$result" "$sha" "$base" "$log" "${CODEX_HOME:-$HOME/.codex}/models_cache.json" >"$tmp/review.json" 2>>"$log" || fail "結果を投稿する形にできませんでした"
 mv "$tmp/review.json" "${result%.md}.json"
 
 title="Codex のレビューが終わりました"
-if ! post_results; then
-  # PR を作る前に push したときのために、10 分だけ PR ができるのを待つ。間に合わなければ次の push で投稿する
-  notify "$title" "${branch}（PR ができたら投稿します）"
-  for _ in {1..20}; do
-    sleep 30
-    post_results && break
-  done
-fi
+# レビュー中に PR が閉じられたか、PR を取得できなければ投稿できない。結果は手元に残り、次に投稿できるときに一緒に投稿する
+post_results || notify "$title" "${branch}（PR が閉じられたか取得できず、投稿していません）"
 if [[ -n $posted_url ]]; then
   notify "$title" "$branch" "$posted_url"
 fi

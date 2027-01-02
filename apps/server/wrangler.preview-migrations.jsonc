@@ -1,0 +1,13 @@
+{
+  // プレビュー用の D1 にマイグレーションを流すための設定。wrangler d1 は previews の d1_databases を読まないため、分けて置く
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "server",
+  "compatibility_date": "2026-10-25",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "worklog-preview",
+      "database_id": "aab4bebe-4abe-43e2-a547-6003c51d5508",
+    },
+  ],
+}
