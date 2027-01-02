@@ -13,7 +13,9 @@ final class ActiveWorkViewModel {
     case stopped(ActiveWork, endedAt: Date)
   }
 
-  private(set) var status: Status
+  private(set) var status: Status {
+    didSet { statusChangeCount += 1 }
+  }
   /// 計測中の記録があるかを確かめられなかったか
   private(set) var isResumeFailed = false
   /// 計測を捨てている途中か
@@ -22,6 +24,8 @@ final class ActiveWorkViewModel {
   private(set) var isDiscardFailed = false
   /// 開始時刻が終了時刻より前でないので、送らなかったか
   private(set) var isTimeRangeInvalid = false
+  /// 状態が変わった回数。返事を待っている間に、計測して計測前に戻ったことを見分ける
+  private var statusChangeCount = 0
   private let repository: ActiveWorkRepository
   private let unsentWorkRepository: UnsentWorkRepository
 
@@ -56,16 +60,17 @@ final class ActiveWorkViewModel {
   func resume() async {
     guard status == .notStarted else { return }
     isResumeFailed = false
+    let countBefore = statusChangeCount
     // 終えたことが届いていない計測は、API では計測中のままなので除く
     let unsentIds = Set(unsentWorkRepository.unsentWorks.map(\.id))
 
     do {
       let activeWork = try await repository.getActiveWorks().first { !unsentIds.contains($0.id) }
-      // 確かめている間に始めていたら、始めた計測を優先する
-      guard status == .notStarted, let activeWork else { return }
+      // 返事を待っている間に始めていたら、送り終えた計測が戻らないように、返事を使わない
+      guard statusChangeCount == countBefore, let activeWork else { return }
       status = .doing(activeWork)
     } catch {
-      if status == .notStarted { isResumeFailed = true }
+      if statusChangeCount == countBefore { isResumeFailed = true }
     }
   }
 

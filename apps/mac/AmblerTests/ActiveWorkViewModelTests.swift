@@ -110,6 +110,22 @@ struct ActiveWorkViewModelTests {
     #expect(viewModel.status == status)
   }
 
+  @Test("開いたときの返事が、始めた計測を送り終えたあとに届いても、計測前のまま変わらない")
+  func ignoresResumeAfterSubmit() async throws {
+    let transport = StubTransport.activeWork()
+    let viewModel = ActiveWorkViewModel.stub(transport)
+    await transport.hold("listActiveWorks")
+    let resuming = Task { await viewModel.resume() }
+    await transport.waitUntilHeld()
+
+    _ = try await stop(viewModel)
+    await viewModel.submit(title: "設計")
+    await transport.release()
+    await resuming.value
+
+    #expect(viewModel.status == .notStarted)
+  }
+
   @Test("止めると、計測中の記録を残したまま、そのときの時刻が終了時刻になる")
   func keepsActiveWorkAndSetsEndedAtOnStop() async throws {
     let viewModel = ActiveWorkViewModel.stub()
