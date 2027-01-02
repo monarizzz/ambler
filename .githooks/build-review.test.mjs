@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildReview } from "./build-review.mjs";
+import { buildReview, describeModel } from "./build-review.mjs";
 
 // a.sh は 10〜13 行目と 50〜52 行目、b.sh は 1〜2 行目が差分に出ている
 const DIFF = `diff --git a/a.sh b/a.sh
@@ -35,6 +35,7 @@ const build = (result) =>
     diff: DIFF,
     sha: "0123456789abcdef",
     base: "origin/main",
+    model: "gpt-x（high）",
   });
 
 const finding = (place, body = "  説明") =>
@@ -100,6 +101,33 @@ describe("本文", () => {
     const { body, comments } = build("問題はありません。\n");
     assert.deepEqual(comments, []);
     assert.match(body, /問題はありません。/);
+  });
+});
+
+describe("モデルとエフォート", () => {
+  const MODELS = [{ slug: "gpt-x", default_reasoning_level: "medium" }];
+  const log = (effort) =>
+    `--------\nmodel: gpt-x\nprovider: openai\nreasoning effort: ${effort}\n--------\n`;
+
+  it("本文に書く", () => {
+    const { body } = build("問題はありません。\n");
+    assert.match(body, /\*\*モデル:\*\* gpt-x（high）/);
+  });
+
+  it("エフォートの指定があれば、その値を書く", () => {
+    assert.equal(describeModel(log("high"), MODELS), "gpt-x（high）");
+  });
+
+  it("エフォートの指定が無ければ、モデルの既定値を書く", () => {
+    assert.equal(describeModel(log("none"), MODELS), "gpt-x（medium）");
+  });
+
+  it("既定値が分からなければ、既定とだけ書く", () => {
+    assert.equal(describeModel(log("none"), []), "gpt-x（既定）");
+  });
+
+  it("ログにモデルが無ければ、不明と書く", () => {
+    assert.equal(describeModel("", MODELS), "不明");
   });
 });
 

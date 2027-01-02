@@ -1,5 +1,5 @@
 #!/bin/bash
-# 【お試し】push したブランチを、手元の Codex に裏でレビューさせる。push は待たせず、止めない。
+# 【お試し】push したブランチを、手元の Codex に裏でレビューさせる（Open の PR だけ）。push は待たせず、止めない。
 # 飛ばすとき: git push --no-verify
 
 command -v codex >/dev/null || exit 0
@@ -21,7 +21,7 @@ while read -r _ local_sha remote_ref _; do
   [[ $local_sha =~ ^0+$ ]] && continue
 
   nohup "$hooks_dir/codex-review.sh" "$branch" "$local_sha" </dev/null >/dev/null 2>&1 &
-  echo "Codex のレビューを裏で始めました: $branch" >&2
+  echo "Open の PR があれば、Codex が裏でレビューします: $branch" >&2
 done
 
 exit 0
