@@ -9,20 +9,21 @@ struct NotStartedContent: View {
   @State private var label: Label?
 
   var body: some View {
-    Text("こんにちは")
     LabelSelect(label: $label)
-    Button("はじめる") {
+    Button("はじめる", systemImage: "play") {
       onStart(label)
     }
+    .buttonStyle(.main(.filled))
     // 出たときに上の部品が動かないように、場所はいつも空けておく
     HStack {
       Text("計測中の記録があるか確認できませんでした")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.appTextMuted)
       Button("読み込み直す") {
         onResume()
       }
       .buttonStyle(.link)
     }
+    .font(.system(size: 14))
     .opacity(isResumeFailed ? 1 : 0)
     .disabled(!isResumeFailed)
     .accessibilityHidden(!isResumeFailed)

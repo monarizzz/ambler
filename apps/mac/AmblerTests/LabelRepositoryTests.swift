@@ -17,7 +17,11 @@ struct LabelRepositoryTests {
 
     let labels = try await repository.getLabels()
 
-    #expect(labels == [Label(id: "1", name: "開発"), Label(id: "2", name: "勉強")])
+    #expect(
+      labels == [
+        Label(id: "1", name: "開発", color: "#8a6a2b"),
+        Label(id: "2", name: "勉強", color: "#3d5a8a"),
+      ])
   }
 
   @Test("API が 401 を返すと、エラーになる")

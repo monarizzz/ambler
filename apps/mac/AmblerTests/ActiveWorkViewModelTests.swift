@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct ActiveWorkViewModelTests {
-  private let label = Label(id: "1", name: "開発")
+  private let label = Label(id: "1", name: "開発", color: "#3b82f6")
 
   @Test("最初は、計測前になっている")
   func isNotStartedAtFirst() {

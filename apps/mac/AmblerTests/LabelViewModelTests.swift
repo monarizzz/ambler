@@ -4,7 +4,7 @@ import Testing
 
 struct LabelViewModelTests {
   private let okRepository = LabelRepository.stub(
-    StubResponse(status: .ok, body: #"[{"id": "1", "name": "開発", "color": "blue"}]"#))
+    StubResponse(status: .ok, body: ##"[{"id": "1", "name": "開発", "color": "#3b82f6"}]"##))
   private let failingRepository = LabelRepository.stub(.unauthorized)
 
   @Test("最初は読み込み中で、選べるラベルが無い")
@@ -21,7 +21,7 @@ struct LabelViewModelTests {
 
     await viewModel.load()
 
-    #expect(viewModel.labels == [Label(id: "1", name: "開発")])
+    #expect(viewModel.labels == [Label(id: "1", name: "開発", color: "#3b82f6")])
   }
 
   @Test("読み込めないと失敗になり、選べるラベルが無い")
@@ -40,6 +40,6 @@ struct LabelViewModelTests {
 
     await viewModel.load()
 
-    #expect(viewModel.labels == [Label(id: "1", name: "開発")])
+    #expect(viewModel.labels == [Label(id: "1", name: "開発", color: "#3b82f6")])
   }
 }

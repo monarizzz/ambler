@@ -7,7 +7,7 @@ struct ActiveWorkRepositoryTests {
   private let activeWork = ActiveWork(
     id: UUID(uuidString: "ABCDEF00-0000-4000-8000-000000000001")!,
     startedAt: Date(timeIntervalSince1970: 1_798_678_800.5),
-    label: Label(id: "1", name: "開発")
+    label: Label(id: "1", name: "開発", color: "#3b82f6")
   )
   private let endedAt = Date(timeIntervalSince1970: 1_798_682_400.5)
 
@@ -20,7 +20,7 @@ struct ActiveWorkRepositoryTests {
         ActiveWork(
           id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!,
           startedAt: Date(timeIntervalSince1970: 1_798_678_800.5),
-          label: Label(id: "1", name: "開発")
+          label: Label(id: "1", name: "開発", color: "#3b82f6")
         ),
         ActiveWork(
           id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!,

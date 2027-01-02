@@ -8,7 +8,7 @@ struct UnsentWorkRepositoryTests {
   private let started = UnsentWork(
     activeWork: ActiveWork(
       id: UUID(), startedAt: Date(timeIntervalSince1970: 1_798_678_800.123),
-      label: Label(id: "1", name: "開発")),
+      label: Label(id: "1", name: "開発", color: "#3b82f6")),
     finish: nil
   )
   private var finished: UnsentWork {

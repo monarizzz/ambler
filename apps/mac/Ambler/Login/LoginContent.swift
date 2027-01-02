@@ -5,12 +5,16 @@ struct LoginContent: View {
   let viewModel: LoginViewModel
 
   var body: some View {
-    // 初めて使うときは「し直して」が合わないので、ボタンだけにする
-    if viewModel.hasLoggedIn {
-      Text("ログインし直してください")
+    VStack(spacing: 20) {
+      // 初めて使うときは「し直して」が合わないので、ボタンだけにする
+      if viewModel.hasLoggedIn {
+        Text("ログインし直してください")
+          .font(.system(size: 17))
+          .foregroundStyle(Color.appText)
+      }
+      LoginButton(title: "ログイン", viewModel: viewModel)
+        .buttonStyle(.main(.filled))
     }
-    LoginButton(title: "ログイン", viewModel: viewModel)
-      .buttonStyle(.borderedProminent)
   }
 }
 
