@@ -1,6 +1,6 @@
 # PR・Issue の書き方
 
-本文は [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) の節をすべて埋める。
+PR の本文は [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) に沿って書く。
 
 PR は基本的に Issue に対応させる。無ければ、PR より先に Issue を作る。`release` に反映する PR と Dependabot の PR は除く。
 
@@ -13,12 +13,16 @@ PR は基本的に Issue に対応させる。無ければ、PR より先に Iss
   - 親 Issue・親 PR は `(<対象>)` ごと省く（[親と子](#親と子)）
 - Issue の件名も同じ形式にする
 
-## 本文
+## PR の本文
 
-- 箇条書きで、1 項目に 1 つの変更。各項目は体言止め（例: `- ログイン失敗時のリトライ処理を追加`）
-- フォーマット修正・lockfile などの機械的な変更は 1 項目にまとめる
+冒頭と「見てほしい所」だけ読めば、マージするか判断できるように書く。
+
+- 冒頭は 3 文以内で、何がどう変わるか・なぜ要るかを書く
+- 「見てほしい所」は重い順に 3 つまで。影響の大きい変更と、確かめていないこともここに書く
+- 差分を見れば分かること（変更点の一覧・追加したテストの一覧）は書かない
+- 差分から読み取れない補足があるときだけ、折りたたみの「詳細」に書く
 - 差分に無い変更・影響・確認内容を書かない
-- Mac アプリを変更した PR の「動作確認方法」は、`pnpm preview:mac <PR のブランチ名>` から始める（stg で確かめるなら `--stg` を付ける。[preview.md](../mac/preview.md)）
+- Mac アプリを変更した PR の「動作確認」は、`pnpm preview:mac <PR のブランチ名>` から始める（stg で確かめるなら `--stg` を付ける。[preview.md](../mac/preview.md)）
 
 ## Issue のラベル
 
@@ -49,11 +53,11 @@ PR は基本的に Issue に対応させる。無ければ、PR より先に Iss
 ### 親
 
 - Issue: [parent_template.md](../../.github/ISSUE_TEMPLATE/parent_template.md) で、実現したいことと必要な機能を書く
-- PR: 親ブランチから `main` 宛て。最初の子 Issue に取りかかるときに、空コミットを積んでドラフトで作り、子 Issue がすべて終わったらレビュー待ちにする。「関連 Issue」に、親 Issue と子 Issue をすべて `Close #<番号>` で書く
+- PR: 親ブランチから `main` 宛て。最初の子 Issue に取りかかるときに、空コミットを積んでドラフトで作り、子 Issue がすべて終わったらレビュー待ちにする。本文の `Close #` の行に、親 Issue と子 Issue をすべて `Close #<番号>` で書く
 
 ### 子
 
 - Issue: 作業ごとに作り、親 Issue のサブ Issue にする。1 子 Issue = 1 子 PR。「目的・背景」は「なし」とし、作業に要る事実は「詳細」に書く
-- PR: 子の作業ブランチから親ブランチ宛て。「関連 Issue」には親 Issue を `Refs #<番号>` で書く。`Close` は `main` 宛てでしか効かないため、次のようにする
+- PR: 子の作業ブランチから親ブランチ宛て。`Close #` の行は、親 Issue の `Refs #<番号>` に変える。`Close` は `main` 宛てでしか効かないため、次のようにする
   - 子の作業ブランチを `gh issue develop` で切る。子 PR は、作ったあとに子 Issue の「Development」欄に紐付ける（手順は [/pr](../../.claude/skills/pr/SKILL.md)）
   - 子 PR がマージされて作業が終わったら、子 Issue を手で閉じる
