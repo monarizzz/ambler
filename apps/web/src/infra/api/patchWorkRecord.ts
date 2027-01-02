@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 import type { UpdateWorkRecordInput } from "@/infra/client";
 
@@ -7,19 +8,8 @@ const patchWorkRecord = async (id: string, input: UpdateWorkRecordInput) => {
     json: input,
   });
 
-  if (
-    response.status === 400 ||
-    response.status === 404 ||
-    response.status === 422
-  ) {
-    const { error } = await response.json();
-    throw new Error(
-      `API の更新に失敗しました (${response.status} ${error.code}: ${error.message})`,
-    );
-  }
-
   if (!response.ok) {
-    throw new Error(`API の更新に失敗しました (${response.status})`);
+    throw await createApiError("作業記録の更新", response);
   }
 
   return response.json();

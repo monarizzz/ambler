@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 import type { CreateLabelInput } from "@/infra/client";
 
@@ -9,15 +10,8 @@ const postLabel = async (input: CreateLabelInput) => {
     return { status: "conflict" } as const;
   }
 
-  if (response.status === 400) {
-    const { error } = await response.json();
-    throw new Error(
-      `API の作成に失敗しました (${response.status} ${error.code}: ${error.message})`,
-    );
-  }
-
   if (!response.ok) {
-    throw new Error(`API の作成に失敗しました (${response.status})`);
+    throw await createApiError("ラベルの作成", response);
   }
 
   const { id, name, color } = await response.json();

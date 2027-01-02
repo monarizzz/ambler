@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 import type { StartActiveWorkInput } from "@/infra/client";
 
@@ -12,15 +13,8 @@ const postActiveWork = async (input: StartActiveWorkInput) => {
     return { status: "alreadyFinished" } as const;
   }
 
-  if (response.status === 400) {
-    const { error } = await response.json();
-    throw new Error(
-      `API の作成に失敗しました (${response.status} ${error.code}: ${error.message})`,
-    );
-  }
-
   if (!response.ok) {
-    throw new Error(`API の作成に失敗しました (${response.status})`);
+    throw await createApiError("計測の開始", response);
   }
 
   return { status: "started", activeWork: await response.json() } as const;
