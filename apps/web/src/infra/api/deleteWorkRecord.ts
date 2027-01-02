@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 
 const deleteWorkRecord = async (id: string) => {
@@ -5,15 +6,8 @@ const deleteWorkRecord = async (id: string) => {
     param: { id },
   });
 
-  if (response.status === 404) {
-    const { error } = await response.json();
-    throw new Error(
-      `API の削除に失敗しました (${response.status} ${error.code}: ${error.message})`,
-    );
-  }
-
   if (!response.ok) {
-    throw new Error(`API の削除に失敗しました (${response.status})`);
+    throw await createApiError("作業記録の削除", response);
   }
 };
 

@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 
 /** from・to はエポックミリ秒。範囲と重なる記録を返す */
@@ -7,7 +8,7 @@ const getWorkRecords = async (from: number, to: number) => {
   });
 
   if (!response.ok) {
-    throw new Error(`API の取得に失敗しました (${response.status})`);
+    throw await createApiError("作業記録の取得", response);
   }
 
   return response.json();
