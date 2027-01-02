@@ -15,6 +15,8 @@ final class LoginViewModel {
   private(set) var status: Status = .loggedOut
   /// ログインし直してもらう必要があるか。トークンが無いときと、API が 401 を返したときに true になる
   private(set) var shouldLogIn = false
+  /// ログインしたことがあるか。保存したトークンがあるかで見分ける
+  private(set) var hasLoggedIn = false
   private let getTokens: () async throws -> LoginTokens
   private let tokensRepository: LoginTokensRepository
   private var task: Task<Void, Never>?
@@ -38,6 +40,7 @@ final class LoginViewModel {
       return
     }
     status = .loggedIn(tokens)
+    hasLoggedIn = true
   }
 
   /// ログインを求める。API が 401 を返したときに呼ぶ
@@ -56,6 +59,7 @@ final class LoginViewModel {
         try tokensRepository.save(tokens)
         status = .loggedIn(tokens)
         shouldLogIn = false
+        hasLoggedIn = true
       } catch {
         guard !Task.isCancelled else { return }
         status = .failed
