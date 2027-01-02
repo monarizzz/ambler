@@ -84,10 +84,20 @@ const readModels = (path) => {
   }
 };
 
-export const buildReview = ({ result, diff, sha, base, model }) => {
-  // 見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
-  const text = result.replace(/@(?=claude|codex)/gi, "@\u200b");
-  const { findings, summary } = parseResult(text);
+// 見えない文字を挟み、コメントで @claude や @codex が起動しないようにする
+export const disableMentions = (text) =>
+  text.replace(/@(?=claude|codex)/gi, "@\u200b");
+
+// 指摘を、PR レビューを作る API の入力にする。Claude の自動レビュー（.github/scripts/）でも使う
+export const formatReview = ({
+  findings,
+  summary,
+  diff,
+  sha,
+  model,
+  title,
+  signature,
+}) => {
   const hunks = findHunks(diff);
 
   const comments = [];
@@ -110,20 +120,32 @@ export const buildReview = ({ result, diff, sha, base, model }) => {
       ...(first < end && { start_line: first, start_side: "RIGHT" }),
       line: end,
       side: "RIGHT",
-      body: `${formatFinding(finding)}\n\n<sub>${SIGNATURE}</sub>`,
+      body: `${formatFinding(finding)}\n\n<sub>${signature}</sub>`,
     });
   }
 
   const body = [
-    "### 💡 Codex のレビュー",
+    `### 💡 ${title}`,
     summary,
     `**コミット:** \`${sha.slice(0, 10)}\``,
     `**モデル:** ${model}`,
     ...others,
-    SIGNATURE,
+    signature,
   ].join("\n\n");
-  return { commit_id: sha, event: "COMMENT", body, comments, base };
+  return { commit_id: sha, event: "COMMENT", body, comments };
 };
+
+export const buildReview = ({ result, diff, sha, base, model }) => ({
+  ...formatReview({
+    ...parseResult(disableMentions(result)),
+    diff,
+    sha,
+    model,
+    title: "Codex のレビュー",
+    signature: SIGNATURE,
+  }),
+  base,
+});
 
 // テストから読み込んだときは動かさない
 if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
