@@ -79,6 +79,7 @@ stg で確かめたこと（2026-12-28、Swift の確認用アプリと Chrome�
 | --- | --- | --- |
 | `pnpm dev:mac` | 手元の API | 要らない |
 | `pnpm dev:mac:stg` | stg | 要る |
+| `pnpm preview:mac <ブランチ名>` | 手元の API（`--stg` を付けると stg） | stg だけ要る |
 | Release ビルド | 本番 | 要る |
 
 - 開発用（Debug）のビルドからは、本番を選べない。試しの記録を本番に入れないため
