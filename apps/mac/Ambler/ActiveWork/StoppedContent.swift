@@ -40,7 +40,7 @@ struct StoppedContent: View {
   private var card: some View {
     VStack(alignment: .leading, spacing: 24) {
       HStack(spacing: 12) {
-        LabelSelect(label: $label, isInCard: true)
+        LabelSelect(label: $label, isInCard: true, maxNameWidth: isDateShown ? 90 : 200)
         Spacer(minLength: 0)
         TimeField(title: "開始", date: $startedAt, isDateShown: isDateShown)
         Text("–")
