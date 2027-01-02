@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 /** ブランチごとのプレビューのホスト名に当てはまる条件。destination では、ブランチの部分を :branch で使える */
 const previewHost = {
   type: "host" as const,
-  value: "(?<branch>[a-z0-9-]+)\\.web-preview\\.monelog\\.me",
+  value: "(?<branch>[a-z0-9-]+)-web\\.monariza915\\.workers\\.dev",
 };
 
 const nextConfig: NextConfig = {
@@ -12,7 +12,6 @@ const nextConfig: NextConfig = {
     if (process.env.NODE_ENV !== "development") {
       return [
         {
-          // 自分のドメインのプレビューは Worker から呼べない（エラー 1053）ため、workers.dev の URL へ流す
           source: "/api/:path*",
           has: [previewHost],
           destination:
@@ -37,16 +36,6 @@ const nextConfig: NextConfig = {
         has: [previewHost],
         destination: "/",
         permanent: false,
-      },
-    ];
-  },
-  /** 自分のドメインのプレビューには、workers.dev と違い noindex が付かない */
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        has: [previewHost],
-        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
     ];
   },

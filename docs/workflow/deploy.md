@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | 本番 | `work.monelog.me` | `release` の更新 | `web`・`server` | `worklog` |
 | stg | `work-stg.monelog.me` | `main` の更新 | `web-stg`・`server-stg` | `worklog-stg` |
-| ブランチごとのプレビュー | `<ブランチ>.web-preview.monelog.me` | `release` 以外のブランチの更新 | `web`・`server` のプレビュー | `worklog-preview`（全ブランチで共有） |
+| ブランチごとのプレビュー | `<ブランチ>-web.monariza915.workers.dev` | `release` 以外のブランチの更新 | `web`・`server` のプレビュー | `worklog-preview`（全ブランチで共有） |
 | ローカル | `localhost:3000` | —（`pnpm dev` で起動） | — | ローカルの D1 |
 
 ### 使い分け
@@ -23,16 +23,16 @@
 ### 構成
 
 - 本番と stg は、Web をカスタムドメインに、API を `/api/*` のルートに割り当てる
-- プレビューではルートが使えないため、Web の Worker が `/api/*` を同じブランチの API のプレビュー（workers.dev の URL）へ中継する（[next.config.ts](../../apps/web/next.config.ts)）。ブラウザからは本番と同じく、同じドメインの `/api` に見える
-- Access は `/api` にだけ掛ける。Access のアプリは本番（`work`）・stg（`work-stg`）・プレビュー（`*.web-preview`）で分かれ、AUD も違う
+- プレビューではルートが使えないため、Web の Worker が `/api/*` を同じブランチの API のプレビュー（`<ブランチ>-server.monariza915.workers.dev`）へ中継する（[next.config.ts](../../apps/web/next.config.ts)）。ブラウザからは本番と同じく、同じドメインの `/api` に見える
+- Access は `/api` にだけ掛ける。Access のアプリは本番（`work`）・stg（`work-stg`）・プレビュー（`*-web.monariza915.workers.dev`）で分かれ、AUD も違う
 - API のプレビューの URL には Access を掛けない。直接開いても、server が Access の JWT を検証して 401 を返す
 - デプロイは Workers Builds が行う。stg の設定は `wrangler.jsonc` の `env.stg` にある
 
 ### プレビューの使い方
 
-1. PR を push すると、Cloudflare の bot が PR に URL をコメントする。`<ブランチ>.web-preview.monelog.me` を開く
+1. PR を push すると、Cloudflare の bot が PR に URL をコメントする。`<ブランチ>-web.monariza915.workers.dev` を開く
    - ブランチ名の `/`・`_` は `-` に、大文字は小文字になる（`add/Foo_x` → `add-foo-x`）
-   - コミットごとの URL（`<ID>.web-preview…`）では API を呼べない。ID が Web と API で違うため
+   - コミットごとの URL（`<ID>-web…`）では API を呼べない。ID が Web と API で違うため
    - 新しいブランチの Web だけが先にできると、API のビルドが終わるまで API を呼べない
 2. `/api/login` を開いてログインする
 
@@ -46,7 +46,7 @@ Cloudflare Access の、環境ごとのアプリの設定で決める。切れ�
 | --- | --- | --- |
 | 本番（`work`） | 1 週間（`168h`） | 1 週間（`168h`） |
 | stg（`work-stg`） | 24 時間（`24h`） | 24 時間（`24h`） |
-| プレビュー（`*.web-preview`） | 24 時間（`24h`） | —（使わない） |
+| プレビュー（`*-web`） | 24 時間（`24h`） | —（使わない） |
 
 - 設定する場所: Zero Trust → Access controls → Applications → アプリの Edit。Managed OAuth は、その中の Advanced settings にある
 - 変えた期限は、次にログインしたときから使われる
@@ -98,11 +98,10 @@ web は、ビルドするときにある `.env*` ファイルの値を Worker �
 
 1. D1 を作り、`database_id` を `apps/server` の `wrangler.jsonc` の `previews` と `wrangler.preview-migrations.jsonc` に書く: `npx wrangler d1 create worklog-preview`
 2. Access に、セルフホスト型のアプリを作る。AUD を `apps/server/wrangler.jsonc` の `previews` の `ACCESS_AUD` に書く
-   - 宛先: `*.web-preview.monelog.me` / パス `api`
+   - 宛先: `*-web.monariza915.workers.dev` / パス `api`
    - ポリシー・ID プロバイダー・期限は stg と同じ
 3. Workers Builds の `web` と `server` を、次のように揃える。片方だけ変えた PR でも両方のプレビューを作り、Web のつなぎ先があるようにするため
    - プレビューブランチのビルド: 入れる
    - ビルド監視パス: どちらにも `apps/web/*`・`apps/server/*` を入れる
-4. `release` に出す。プレビューのドメインは `routes` にあり、本番のデプロイ（`wrangler deploy`）で反映されるため
 
 - `previews` の `vars`・`d1_databases` はトップレベルから引き継がれないため、すべて書く
