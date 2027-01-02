@@ -1,3 +1,4 @@
+import { createApiError } from "@/infra/ApiError";
 import { apiClient } from "@/infra/client";
 import type { FinishActiveWorkInput } from "@/infra/client";
 
@@ -18,15 +19,8 @@ const postFinishActiveWork = async (
     return { status: "notFound" } as const;
   }
 
-  if (response.status === 400 || response.status === 422) {
-    const { error } = await response.json();
-    throw new Error(
-      `API の作成に失敗しました (${response.status} ${error.code}: ${error.message})`,
-    );
-  }
-
   if (!response.ok) {
-    throw new Error(`API の作成に失敗しました (${response.status})`);
+    throw await createApiError("計測の終了", response);
   }
 
   const workRecord = await response.json();
