@@ -1,0 +1,70 @@
+import APIClient
+import Foundation
+
+/// 計測を API に送る
+struct ActiveWorkRepository {
+  let client: any APIProtocol
+
+  /// 計測の開始を送る
+  func startActiveWork(_ activeWork: ActiveWork) async throws {
+    let output = try await client.startActiveWork(
+      body: .json(
+        .init(
+          id: activeWork.id.uuidString.lowercased(),
+          startedAt: activeWork.startedAt.formatted(.iso8601WithMilliseconds),
+          labelId: activeWork.label?.id
+        )))
+
+    switch output {
+    // 200 は、同じ ID の計測がすでに届いているとき
+    case .ok, .created:
+      return
+    default:
+      throw ActiveWorkRepositoryError.startFailed
+    }
+  }
+
+  /// 計測を終え、作業記録として送る。開始が届いていなければ、開始から送り直す
+  func finishActiveWork(_ activeWork: ActiveWork, endedAt: Date, title: String?) async throws {
+    if try await sendFinish(activeWork, endedAt: endedAt, title: title) { return }
+
+    try await startActiveWork(activeWork)
+    guard try await sendFinish(activeWork, endedAt: endedAt, title: title) else {
+      throw ActiveWorkRepositoryError.finishFailed
+    }
+  }
+
+  /// 計測の終了を送る。開始が届いていなければ false を返す
+  private func sendFinish(
+    _ activeWork: ActiveWork, endedAt: Date, title: String?
+  ) async throws -> Bool {
+    let output = try await client.finishActiveWork(
+      path: .init(id: activeWork.id.uuidString.lowercased()),
+      body: .json(
+        .init(
+          title: title,
+          startedAt: activeWork.startedAt.formatted(.iso8601WithMilliseconds),
+          endedAt: endedAt.formatted(.iso8601WithMilliseconds),
+          labelId: activeWork.label?.id
+        )))
+
+    switch output {
+    // 200 は、同じ ID の作業記録がすでに届いているとき
+    case .ok, .created:
+      return true
+    case .notFound:
+      return false
+    default:
+      throw ActiveWorkRepositoryError.finishFailed
+    }
+  }
+}
+
+enum ActiveWorkRepositoryError: Error {
+  case startFailed
+  case finishFailed
+}
+
+extension FormatStyle where Self == Date.ISO8601FormatStyle {
+  fileprivate static var iso8601WithMilliseconds: Self { .init(includingFractionalSeconds: true) }
+}

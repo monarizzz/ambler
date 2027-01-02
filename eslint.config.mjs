@@ -22,6 +22,7 @@ const eslintConfig = defineConfig([
     "apps/web/.wrangler/**",
     "apps/web/.open-next/**",
     "apps/server/worker-configuration.d.ts",
+    ".claude/worktrees/**",
   ]),
   {
     files: ["apps/web/**"],

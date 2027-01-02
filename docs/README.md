@@ -17,9 +17,10 @@
 - [database.md](server/database.md) … D1 のテーブル設計
 - [openapi.json](server/openapi.json) … 日時の扱いなどの共通の決まりと、エンドポイントごとのリクエスト・レスポンス・返すエラー。ルートの定義（`apps/server/src/*/*.routes.ts`）から `pnpm openapi:server` で書き出す
 
-## mac/ — Mac アプリ
+## mac/ — Mac アプリ（`apps/mac`）
 
-- [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・配布・未決定事項
+- [architecture.md](mac/architecture.md) … 画面の作り方と、層・フォルダー・パッケージの分け方（検討中）
+- [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・対応する macOS・認証・未決定事項
 
 ## legacy/ — 移行前の記録
 
@@ -30,5 +31,5 @@
 - [git-commit-principles.md](workflow/git-commit-principles.md) … コミットの分け方・並べる順序・メッセージ
 - [pull-request.md](workflow/pull-request.md) … PR・Issue の件名と本文の書き方
 - [ci.md](workflow/ci.md) … CI のワークフローと動く条件・やること
-- [deploy.md](workflow/deploy.md) … 環境ごとのデプロイ・マイグレーション・stg 環境の作り方
+- [deploy.md](workflow/deploy.md) … 環境ごとの役割・デプロイ・マイグレーション・stg とプレビューの作り方
 - [naming.md](workflow/naming.md) … 変数・関数・型・定数の名前の付け方

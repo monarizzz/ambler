@@ -1,0 +1,27 @@
+#!/bin/bash
+# 【お試し】push したブランチを、手元の Codex に裏でレビューさせる（Open の PR だけ）。push は待たせず、止めない。
+# 飛ばすとき: git push --no-verify
+
+command -v codex >/dev/null || exit 0
+
+hooks_dir=$(cd "$(dirname "$0")" && pwd)
+
+# 裏で動かす処理を独立したプロセスグループにする（次の push で、子プロセスごと止めるため）
+set -m
+
+while read -r _ local_sha remote_ref _; do
+  branch=${remote_ref#refs/heads/}
+  # タグと、main・release への push は対象外
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/release) continue ;;
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+  # ブランチの削除は対象外（コミットが 0 だけになる）
+  [[ $local_sha =~ ^0+$ ]] && continue
+
+  nohup "$hooks_dir/codex-review.sh" "$branch" "$local_sha" </dev/null >/dev/null 2>&1 &
+  echo "Open の PR があれば、Codex が裏でレビューします: $branch" >&2
+done
+
+exit 0
