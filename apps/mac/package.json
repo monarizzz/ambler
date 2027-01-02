@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "pnpm run build && (pkill -x Ambler || true) && open -n .build/Build/Products/Debug/Ambler.app",
     "dev:stg": "pnpm run dev --args --stg",
+    "preview": "./scripts/preview.sh",
     "build": "xcodebuild build -quiet -project Ambler.xcodeproj -scheme Ambler -destination platform=macOS -derivedDataPath .build -skipPackagePluginValidation",
     "test": "set -o pipefail; xcodebuild test -project Ambler.xcodeproj -scheme Ambler -destination platform=macOS -derivedDataPath .build -skipPackagePluginValidation | grep -E '^(◇|✔|✘)|: error: '",
     "lint": "xcrun swift-format lint --strict --recursive Ambler AmblerTests APIClient/Package.swift APIClient/Sources",

@@ -12,6 +12,7 @@
     "dev:server": "pnpm --filter server dev",
     "dev:mac": "pnpm --filter mac dev",
     "dev:mac:stg": "pnpm --filter mac dev:stg",
+    "preview:mac": "pnpm --filter mac run preview",
     "build": "pnpm --filter web --filter server build",
     "build:web": "pnpm --filter web build",
     "build:server": "pnpm --filter server build",
