@@ -5,7 +5,7 @@ struct ContentView: View {
   @Environment(LoginViewModel.self) private var loginViewModel
 
   var body: some View {
-    VStack {
+    VStack(spacing: 20) {
       switch viewModel.status {
       case .notStarted:
         if loginViewModel.shouldLogIn {
@@ -18,7 +18,7 @@ struct ContentView: View {
           )
         }
       case .doing(let activeWork):
-        LoginNotice(viewModel: loginViewModel)
+        notice
         DoingContent(
           activeWork: activeWork,
           isDiscarding: viewModel.isDiscarding,
@@ -27,7 +27,7 @@ struct ContentView: View {
           onDiscard: { Task { await viewModel.discard() } }
         )
       case .stopped(let activeWork, let endedAt):
-        LoginNotice(viewModel: loginViewModel)
+        notice
         StoppedContent(
           startedAt: Binding(get: { activeWork.startedAt }, set: viewModel.updateStartedAt),
           endedAt: Binding(get: { endedAt }, set: viewModel.updateEndedAt),
@@ -39,13 +39,33 @@ struct ContentView: View {
           onDiscard: { Task { await viewModel.discard() } }
         )
       }
-      SendNotice(
-        status: viewModel.sendStatus,
-        shouldLogIn: loginViewModel.shouldLogIn,
-        onDismiss: viewModel.dismissSent
-      )
+      if viewModel.status == .notStarted { sendNotice }
     }
-    .frame(minWidth: 480, minHeight: 320)
+    .frame(minWidth: 640, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
+    .overlay(alignment: .topTrailing) {
+      CurrentTime()
+        .padding(.horizontal, 40)
+        .padding(.vertical, 28)
+    }
+    .background(Color.appBackground)
+  }
+
+  /// 計測中と入力中に、上に出す 1 行。ログインが切れていたら、送れていないことよりログインを先に知らせる
+  @ViewBuilder
+  private var notice: some View {
+    if loginViewModel.shouldLogIn {
+      LoginNotice(viewModel: loginViewModel)
+    } else {
+      sendNotice
+    }
+  }
+
+  private var sendNotice: some View {
+    SendNotice(
+      status: viewModel.sendStatus,
+      shouldLogIn: loginViewModel.shouldLogIn,
+      onDismiss: viewModel.dismissSent
+    )
   }
 
   /// 捨てられなかったことを出すか。ログインが切れて捨てられなかったときは、ログインの 1 行だけを出す

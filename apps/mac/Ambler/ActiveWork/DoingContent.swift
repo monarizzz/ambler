@@ -12,22 +12,32 @@ struct DoingContent: View {
   @State private var isDiscardAlertPresented = false
 
   var body: some View {
-    Text("計測中")
-    if let label = activeWork.label {
-      Text(label.name)
-    }
     TimelineView(.periodic(from: activeWork.startedAt, by: 1)) { context in
       let elapsed = Duration.seconds(context.date.timeIntervalSince(activeWork.startedAt))
       Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
+        .font(.system(size: 120, weight: .light))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .foregroundStyle(Color.appText)
+    }
+    if let label = activeWork.label {
+      LabelName(label: label)
+        .padding(.horizontal, 18)
+        .frame(height: 43)
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.appBorder) }
     }
     Group {
-      Button("おしまい") {
+      Button("おしまい", systemImage: "square") {
         onStop()
       }
+      .buttonStyle(.main(.outlined))
       Button("捨てる", systemImage: "trash") {
         isDiscardAlertPresented = true
       }
-      .buttonStyle(.borderless)
+      .buttonStyle(.plain)
+      .font(.system(size: 16, weight: .medium))
+      .foregroundStyle(Color.appTextMuted)
       .discardAlert(
         isPresented: $isDiscardAlertPresented, message: "計測した時間は残りません。",
         onDiscard: onDiscard)
@@ -35,7 +45,8 @@ struct DoingContent: View {
     .disabled(isDiscarding)
     // 出たときに上の部品が動かないように、場所はいつも空けておく
     Text("捨てられませんでした。計測は続いています")
-      .foregroundStyle(.secondary)
+      .font(.system(size: 14))
+      .foregroundStyle(Color.appTextMuted)
       .opacity(isDiscardFailed ? 1 : 0)
       .accessibilityHidden(!isDiscardFailed)
   }

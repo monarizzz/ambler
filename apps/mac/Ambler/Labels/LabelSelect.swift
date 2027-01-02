@@ -5,14 +5,40 @@ struct LabelSelect: View {
   @Environment(LabelViewModel.self) private var viewModel
   /// 選択中のラベル
   @Binding var label: Label?
+  /// 枠で囲んだ中に置くとき。線の代わりに、薄い色で塗る
+  var isInCard = false
 
   var body: some View {
-    Picker("ラベル", selection: $label) {
-      Text("なし").tag(nil as Label?)
-      ForEach(viewModel.labels) { label in
-        Text(label.name).tag(label as Label?)
+    Menu {
+      Picker("ラベル", selection: $label) {
+        Text("なし").tag(nil as Label?)
+        ForEach(viewModel.labels) { label in
+          Text(label.name).tag(label as Label?)
+        }
       }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      HStack(spacing: 10) {
+        LabelName(label: label)
+        Image(systemName: "chevron.down")
+          .font(.system(size: 11, weight: .medium))
+          .foregroundStyle(Color.appTextMuted)
+      }
+      .padding(.horizontal, isInCard ? 16 : 18)
+      .frame(height: isInCard ? 40 : 43)
+      .background(isInCard ? Color.appSurface : Color.appBackground, in: .rect(cornerRadius: 10))
+      .overlay {
+        if !isInCard { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.appBorder) }
+      }
+      .contentShape(.rect(cornerRadius: 10))
     }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .accessibilityLabel("ラベル")
+    .accessibilityValue(label?.name ?? "なし")
+    .frame(maxWidth: isInCard ? 160 : 240)
     .fixedSize()
     // 上下の部品の位置が動かないように、横に重ねて出す
     .overlay(alignment: .trailing) {

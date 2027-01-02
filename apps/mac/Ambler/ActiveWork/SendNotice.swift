@@ -8,14 +8,18 @@ struct SendNotice: View {
 
   var body: some View {
     // 出たときに上の部品が動かないように、場所はいつも空けておく
-    Text(message ?? " ")
-      .foregroundStyle(.secondary)
-      .accessibilityHidden(message == nil)
-      .task(id: status) {
-        guard status == .sent else { return }
-        try? await Task.sleep(for: .seconds(3))
-        if !Task.isCancelled { onDismiss() }
-      }
+    HStack(spacing: 6) {
+      if status == .waiting { Image(systemName: "icloud.slash") }
+      Text(message ?? " ")
+    }
+    .font(.system(size: 14))
+    .foregroundStyle(Color.appTextMuted)
+    .accessibilityHidden(message == nil)
+    .task(id: status) {
+      guard status == .sent else { return }
+      try? await Task.sleep(for: .seconds(3))
+      if !Task.isCancelled { onDismiss() }
+    }
   }
 
   private var message: String? {

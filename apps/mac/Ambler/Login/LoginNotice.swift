@@ -5,12 +5,16 @@ struct LoginNotice: View {
   let viewModel: LoginViewModel
 
   var body: some View {
-    HStack {
+    HStack(spacing: 12) {
       Text("ログインし直してください")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.appTextMuted)
       LoginButton(title: "ログイン", viewModel: viewModel)
-        .buttonStyle(.link)
+        .buttonStyle(.plain)
+        .fontWeight(.medium)
+        .underline()
+        .foregroundStyle(Color.appText)
     }
+    .font(.system(size: 14))
     // 出たときに下の部品が動かないように、場所はいつも空けておく
     .opacity(viewModel.shouldLogIn ? 1 : 0)
     .disabled(!viewModel.shouldLogIn)
