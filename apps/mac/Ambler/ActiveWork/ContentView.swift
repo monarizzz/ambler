@@ -22,18 +22,18 @@ struct ContentView: View {
         DoingContent(
           activeWork: activeWork,
           isDiscarding: viewModel.isDiscarding,
-          // ログインが切れて捨てられなかったときは、ログインの 1 行だけを出す
-          isDiscardFailed: viewModel.isDiscardFailed && !loginViewModel.shouldLogIn,
+          isDiscardFailed: isDiscardFailed,
           onStop: viewModel.stop,
           onDiscard: { Task { await viewModel.discard() } }
         )
       case .stopped(let activeWork, let endedAt):
+        LoginNotice(viewModel: loginViewModel)
         StoppedContent(
           startedAt: Binding(get: { activeWork.startedAt }, set: viewModel.updateStartedAt),
           endedAt: Binding(get: { endedAt }, set: viewModel.updateEndedAt),
           label: Binding(get: { activeWork.label }, set: viewModel.updateLabel),
           isDiscarding: viewModel.isDiscarding,
-          isDiscardFailed: viewModel.isDiscardFailed,
+          isDiscardFailed: isDiscardFailed,
           isTimeRangeInvalid: viewModel.isTimeRangeInvalid,
           onSubmit: { title in Task { await viewModel.submit(title: title) } },
           onDiscard: { Task { await viewModel.discard() } }
@@ -46,6 +46,11 @@ struct ContentView: View {
       )
     }
     .frame(minWidth: 480, minHeight: 320)
+  }
+
+  /// 捨てられなかったことを出すか。ログインが切れて捨てられなかったときは、ログインの 1 行だけを出す
+  private var isDiscardFailed: Bool {
+    viewModel.isDiscardFailed && !loginViewModel.shouldLogIn
   }
 }
 
