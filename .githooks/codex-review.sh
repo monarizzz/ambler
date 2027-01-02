@@ -123,7 +123,7 @@ codex review --base "$base" >"$tmp/result" 2>>"$log" || fail "codex review が�
 
 # 一時フォルダーのパスは消して、リポジトリからのパスにする
 sed -e "s#$(pwd -P)/##g" -e "s#$tmp/src/##g" "$tmp/result" >"$result"
-node "$tmp/build-review.mjs" "$result" "$sha" "$base" >"$tmp/review.json" 2>>"$log" || fail "結果を投稿する形にできませんでした"
+node "$tmp/build-review.mjs" "$result" "$sha" "$base" "$log" "${CODEX_HOME:-$HOME/.codex}/models_cache.json" >"$tmp/review.json" 2>>"$log" || fail "結果を投稿する形にできませんでした"
 mv "$tmp/review.json" "${result%.md}.json"
 
 title="Codex のレビューが終わりました"
