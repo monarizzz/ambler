@@ -12,7 +12,7 @@ GitHub Actions のワークフローと、それぞれが動く条件・やる�
 | `server` | Type check（`pnpm typecheck:server`）・Test（`pnpm test:server`） | `apps/server/**`・共通ファイル |
 | `mac` | Lint（`pnpm lint:mac`）・Build and test（`pnpm build:mac`・`pnpm test:mac`） | `apps/mac/**`・`docs/server/openapi.json`・`.github/actions/setup/**`・`mac` のワークフロー自身 |
 | `Claude Code` | `@claude` への応答 | Issue の本文・タイトル、Issue・PR のコメント、PR のレビューに `@claude` があるとき |
-| `Claude のレビュー` | Claude が差分をレビューし、PR のレビューとして投稿 | PR を Open で作ったときと、ドラフトを Open に変えたとき |
+| `Claude のレビュー` | Claude が差分をレビューし、PR のレビューとして投稿。指摘が無ければ、PR の説明文に 👍 を付けるだけ | PR を Open で作ったときと、ドラフトを Open に変えたとき |
 
 - 共通ファイルは `package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`・`.github/actions/setup/**` と、そのワークフロー自身
 - `web` は server の型（`AppType` など）を参照するため、server の変更でも型チェックする
