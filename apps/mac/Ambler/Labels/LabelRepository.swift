@@ -7,6 +7,6 @@ struct LabelRepository {
   /// ラベルを作成順にすべて取る
   func getLabels() async throws -> [Label] {
     let labels = try await client.listLabels().ok.body.json
-    return labels.map { Label(id: $0.id, name: $0.name) }
+    return labels.map { Label(id: $0.id, name: $0.name, color: $0.color) }
   }
 }

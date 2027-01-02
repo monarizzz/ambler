@@ -107,7 +107,7 @@ nonisolated extension StubResponse {
       [
         {
           "id": "00000000-0000-4000-8000-000000000002", "started_at": "2026-12-31T01:00:00.500Z",
-          "label": {"id": "1", "name": "開発", "color": "blue"}
+          "label": {"id": "1", "name": "開発", "color": "#3b82f6"}
         },
         {
           "id": "00000000-0000-4000-8000-000000000001", "started_at": "2026-12-31T00:00:00.500Z",

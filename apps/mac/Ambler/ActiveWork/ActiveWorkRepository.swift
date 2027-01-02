@@ -14,7 +14,7 @@ struct ActiveWorkRepository {
       return ActiveWork(
         id: id,
         startedAt: activeWork.startedAt,
-        label: activeWork.label.map { Label(id: $0.id, name: $0.name) }
+        label: activeWork.label.map { Label(id: $0.id, name: $0.name, color: $0.color) }
       )
     }
   }
