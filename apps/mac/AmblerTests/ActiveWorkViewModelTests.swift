@@ -263,6 +263,29 @@ struct ActiveWorkViewModelTests {
     #expect(json["title"] == expected)
   }
 
+  @Test("開始時刻が終了時刻より後なら、送らずに入力画面に残り、時刻を直すと送れる")
+  func keepsStoppedWhenTimeRangeInvalid() async {
+    let transport = StubTransport.activeWork(list: [.futureActiveWorks])
+    let viewModel = ActiveWorkViewModel.stub(transport)
+    await viewModel.resume()
+    viewModel.stop()
+    let status = viewModel.status
+
+    await viewModel.submit(title: "設計")
+
+    #expect(viewModel.status == status)
+    #expect(viewModel.isTimeRangeInvalid)
+    #expect(await transport.sent.map(\.operationID) == ["listActiveWorks"])
+
+    viewModel.updateStartedAt(Date(timeIntervalSinceNow: -600))
+    #expect(!viewModel.isTimeRangeInvalid)
+
+    await viewModel.submit(title: "設計")
+
+    #expect(viewModel.status == .notStarted)
+    #expect(await transport.sent.map(\.operationID) == ["listActiveWorks", "finishActiveWork"])
+  }
+
   @Test("入力を終えると、届くのを待たずに計測前に戻る")
   func returnsToNotStartedBeforeSent() async throws {
     let transport = StubTransport.activeWork()

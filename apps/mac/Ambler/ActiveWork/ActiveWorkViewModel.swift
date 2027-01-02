@@ -20,6 +20,8 @@ final class ActiveWorkViewModel {
   private(set) var isDiscarding = false
   /// 計測を捨てられなかったか
   private(set) var isDiscardFailed = false
+  /// 開始時刻が終了時刻より前でないので、送らなかったか
+  private(set) var isTimeRangeInvalid = false
   private let repository: ActiveWorkRepository
   private let unsentWorkRepository: UnsentWorkRepository
 
@@ -88,12 +90,14 @@ final class ActiveWorkViewModel {
     guard case .stopped(var activeWork, let endedAt) = status, startedAt < endedAt else { return }
     activeWork.startedAt = startedAt
     status = .stopped(activeWork, endedAt: endedAt)
+    isTimeRangeInvalid = false
   }
 
   /// 終了時刻を直す。計測を止めていないときと、開始時刻以前にしようとしたときは何もしない
   func updateEndedAt(_ endedAt: Date) {
     guard case .stopped(let activeWork, _) = status, activeWork.startedAt < endedAt else { return }
     status = .stopped(activeWork, endedAt: endedAt)
+    isTimeRangeInvalid = false
   }
 
   /// ラベルを直す。計測を止めていなければ何もしない
@@ -107,8 +111,13 @@ final class ActiveWorkViewModel {
   /// 計測を止めていないときと、捨てている途中は何もしない
   func submit(title: String) async {
     guard case .stopped(let activeWork, let endedAt) = status, !isDiscarding else { return }
-    status = .notStarted
     isDiscardFailed = false
+    // 端末の時計がずれると、時刻を直さなくても前後が逆になる。送っても API に断られるので、入力画面で直してもらう
+    guard activeWork.startedAt < endedAt else {
+      isTimeRangeInvalid = true
+      return
+    }
+    status = .notStarted
     let finish = UnsentWork.Finish(endedAt: endedAt, title: title.isEmpty ? nil : title)
     await unsentWorkRepository.send(UnsentWork(activeWork: activeWork, finish: finish))
   }
@@ -119,6 +128,7 @@ final class ActiveWorkViewModel {
     guard let currentId, !isDiscarding else { return }
     isDiscarding = true
     isDiscardFailed = false
+    isTimeRangeInvalid = false
 
     // 開始があとから届いて計測が残らないように、送り終えるのを待ち、捨て終わるまで送らない
     await unsentWorkRepository.hold(id: currentId)

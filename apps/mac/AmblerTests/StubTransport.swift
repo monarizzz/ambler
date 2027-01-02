@@ -116,6 +116,18 @@ nonisolated extension StubResponse {
       ]
       """)
 
+  /// 時計の進んだ端末で始めた、開始時刻が今より後の計測中の記録
+  static let futureActiveWorks = StubResponse(
+    status: .ok,
+    body: """
+      [
+        {
+          "id": "00000000-0000-4000-8000-000000000001", "started_at": "2100-01-01T00:00:00.000Z",
+          "label": null
+        }
+      ]
+      """)
+
   static let noActiveWorks = StubResponse(status: .ok, body: "[]")
 
   static let started = StubResponse(
