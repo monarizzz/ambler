@@ -38,7 +38,7 @@
     ],
     "vars": {
       "ACCESS_TEAM_DOMAIN": "https://monelog.cloudflareaccess.com",
-      "ACCESS_AUD": "TODO-preview-access-aud",
+      "ACCESS_AUD": "99fc8892cf0e4559400a0e2854edac94c858bd836ed6feb91329d52e4974f5b6",
     },
     "observability": {
       "enabled": false,
