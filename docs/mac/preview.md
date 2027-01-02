@@ -9,7 +9,7 @@ pnpm preview:mac <ブランチ名>
 pnpm preview:mac <ブランチ名> --stg
 ```
 
-- 開くのは push 済みの内容。リモートに無いブランチは、手元のものを開く
+- 開くのは GitHub にある内容。push していない変更は、そのブランチで `pnpm dev:mac` を使って確かめる
 - `--stg` を付けないときは手元の API につなぐ。`pnpm dev:server` も起動しておく
 - 起動中の Ambler は終了する
 - ログインが切れていたら、ログインし直す（[認証](requirements.md#認証)）
