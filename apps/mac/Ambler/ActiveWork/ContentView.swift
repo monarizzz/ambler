@@ -34,6 +34,7 @@ struct ContentView: View {
           label: Binding(get: { activeWork.label }, set: viewModel.updateLabel),
           isDiscarding: viewModel.isDiscarding,
           isDiscardFailed: viewModel.isDiscardFailed,
+          isTimeRangeInvalid: viewModel.isTimeRangeInvalid,
           onSubmit: { title in Task { await viewModel.submit(title: title) } },
           onDiscard: { Task { await viewModel.discard() } }
         )

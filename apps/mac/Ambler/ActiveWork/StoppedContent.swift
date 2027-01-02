@@ -7,6 +7,7 @@ struct StoppedContent: View {
   @Binding var label: Label?
   let isDiscarding: Bool
   let isDiscardFailed: Bool
+  let isTimeRangeInvalid: Bool
   let onSubmit: (String) -> Void
   let onDiscard: () -> Void
 
@@ -40,21 +41,39 @@ struct StoppedContent: View {
     }
     .disabled(isDiscarding)
     // 出たときに上の部品が動かないように、場所はいつも空けておく
-    Text("捨てられませんでした。もう一度お試しください")
+    Text(message ?? " ")
       .foregroundStyle(.secondary)
-      .opacity(isDiscardFailed ? 1 : 0)
-      .accessibilityHidden(!isDiscardFailed)
+      .accessibilityHidden(message == nil)
+  }
+
+  private var message: String? {
+    if isTimeRangeInvalid { return "開始時間は終了時間より前にしてください" }
+    if isDiscardFailed { return "捨てられませんでした。もう一度お試しください" }
+    return nil
   }
 }
 
-#Preview {
+#Preview("捨てられなかった") {
   @Previewable @State var startedAt = Date(timeIntervalSinceNow: -3600)
   @Previewable @State var endedAt = Date()
   @Previewable @State var label: Label? = Label.samples[0]
   VStack {
     StoppedContent(
       startedAt: $startedAt, endedAt: $endedAt, label: $label,
-      isDiscarding: false, isDiscardFailed: true,
+      isDiscarding: false, isDiscardFailed: true, isTimeRangeInvalid: false,
+      onSubmit: { _ in }, onDiscard: {})
+  }
+  .environment(LabelViewModel(status: .loaded(Label.samples)))
+}
+
+#Preview("開始と終了が逆") {
+  @Previewable @State var startedAt = Date(timeIntervalSinceNow: 3600)
+  @Previewable @State var endedAt = Date()
+  @Previewable @State var label: Label? = Label.samples[0]
+  VStack {
+    StoppedContent(
+      startedAt: $startedAt, endedAt: $endedAt, label: $label,
+      isDiscarding: false, isDiscardFailed: false, isTimeRangeInvalid: true,
       onSubmit: { _ in }, onDiscard: {})
   }
   .environment(LabelViewModel(status: .loaded(Label.samples)))
