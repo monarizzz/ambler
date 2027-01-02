@@ -11,3 +11,6 @@ docs/server/openapi.json
 
 # Wrangler のローカル状態。apps/server/.gitignore はルートの Prettier から参照されない
 .wrangler/
+
+# Icon Composer が保存するたびに独自の書式で書き直すファイル
+apps/mac/Ambler/AppIcon.icon/icon.json
