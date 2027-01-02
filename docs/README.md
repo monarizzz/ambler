@@ -21,6 +21,7 @@
 
 - [architecture.md](mac/architecture.md) … 画面の作り方と、層・フォルダー・パッケージの分け方（検討中）
 - [requirements.md](mac/requirements.md) … 役割・使う macOS の機能・対応する macOS・認証・未決定事項
+- [preview.md](mac/preview.md) … ほかのブランチをビルドして動作確認する方法
 
 ## legacy/ — 移行前の記録
 

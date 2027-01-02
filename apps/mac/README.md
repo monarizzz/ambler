@@ -11,6 +11,9 @@ pnpm dev:mac
 # stg の API につないで起動する
 pnpm dev:mac:stg
 
+# ほかのブランチをビルドして起動する（--stg を付けると stg の API につなぐ）
+pnpm preview:mac <ブランチ名>
+
 # ビルド
 pnpm build:mac
 
@@ -23,6 +26,8 @@ pnpm format:mac
 ```
 
 `pnpm dev:mac` は手元の API につなぐ。`pnpm dev:server` も起動しておく。`pnpm dev:mac:stg` では、メニュー「Ambler」→「stg にログイン…」でログインする。接続先の決め方は [requirements.md](../../docs/mac/requirements.md#接続先) に書く。
+
+`pnpm preview:mac` の使い方は [preview.md](../../docs/mac/preview.md) に書く。
 
 Xcode で動かすときは `apps/mac/Ambler.xcodeproj` を開き、⌘R を押す。初めてビルドするときは、プラグイン `OpenAPIGenerator` を信頼するか聞かれるので、許可する。
 
